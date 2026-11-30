@@ -55,7 +55,7 @@ export const showcaseWorks: ShowcaseWork[] = [
     title: '鱼想吃草莓',
     author: '干点心',
     tags: ['商业', '制作中'],
-    coverColor: '#9969C0',
+    coverColor: '#704F4E',
     cover: fishberryCover,
     translations: { en: { tags: ['Commercial'] }, ja: { tags: ['商業'] } },
     href: 'https://store.steampowered.com/app/4655140/',
