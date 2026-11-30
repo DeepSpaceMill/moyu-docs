@@ -4,7 +4,7 @@ import type { Locale } from './site-nav';
 import zlzyCover from '../assets/showcase/智利之夜.png';
 import xzysCover from '../assets/showcase/箱中轶事.png';
 import witchCover from '../assets/showcase/往逝魔女之匣.png';
-import fishberryCover from '../assets/showcase/FISHBERRY.jpg';
+import fishberryCover from '../assets/showcase/FISHBERRY.png';
 
 export const showcaseCopy = {
   viewMore: { zh: '查看更多', en: 'View more', ja: 'もっと見る' },
@@ -53,7 +53,7 @@ export const showcaseWorks: ShowcaseWork[] = [
   },
   {
     title: '鱼想吃草莓',
-    author: 'Fermentative Iron & Sand Hotel',
+    author: '干点心',
     tags: ['商业', '制作中'],
     coverColor: '#9969C0',
     cover: fishberryCover,
