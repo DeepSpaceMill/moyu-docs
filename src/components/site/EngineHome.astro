@@ -1,5 +1,6 @@
 ---
 import '../../styles/site-ui.css';
+import DevtoolDownloadButton from './DevtoolDownloadButton';
 import EngineExample from './EngineExample.astro';
 import ProductMedia from './ProductMedia.astro';
 import ShowcaseGrid from './ShowcaseGrid.astro';
@@ -70,10 +71,8 @@ const featureLink = cn(
       <div
         class="mt-[30px] flex items-center justify-center gap-[27px] max-md:mt-[22px] max-md:flex-wrap max-md:gap-[22px]"
       >
-        <a class={primaryLink} href={doc('/start/quick-start/')}
-          >{t.start}<ArrowRight className="size-[18px]" aria-hidden="true" /></a
-        >
-        <a class={secondaryLink} href={doc('/start/intro/')}
+        <DevtoolDownloadButton client:load locale={locale} />
+        <a class={secondaryLink} href={doc('/start/quick-start/')}
           >{h.browseDocs}<ArrowUpRight className="size-[18px]" aria-hidden="true" /></a
         >
       </div>
