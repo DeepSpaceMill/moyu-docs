@@ -151,6 +151,8 @@ import { FileTree } from '@astrojs/starlight/components';
 | 音频 | PCM (`.wav`)                                                            | 无压缩音频，文件较大，可用于音效             |
 | 视频 | 封装：MP4 / MKV <br />编码：VP9 / AV1 <br />(`.mp4` / `.mkv` / `.webm`) | 支持高效压缩和高质量视频播放                 |
 | 字体 | TTF / OTF (`.ttf` / `.otf`)                                             | 常用字体格式                                 |
+| Live2D | `.model3.json` 等导出目录                                               | 需配合 Live2D 插件与 Cubism Core，见 [Live2D 模型](/engine-api/live2d/) |
+| Spine | `.json` / `.skel` + `.atlas`                                            | 仅支持 Spine 4.3，需配合 Spine 插件，见 [Spine 骨骼动画](/engine-api/spine/) |
 | 剧本 | `.sixu`                                                                 | 末语引擎的剧本格式（思绪）                   |
 
 通常来说，我们推荐您使用 WebP 格式的图片和 Opus 格式的音频，以获得更好的性能和质量。对于视频素材，推荐使用 VP9 或 AV1 编码的 MP4/MKV/WebM 文件，以兼顾兼容性和压缩效率。

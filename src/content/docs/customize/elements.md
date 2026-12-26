@@ -551,12 +551,12 @@ onTouchCancel={(e: TouchEvent) => { ... }}
 | 属性 | 类型 | 说明 |
 |------|------|------|
 | `src` | `string \| null` | 骨架文件路径（`.json` 或 `.skel`）；`null` 卸载模型。必填 |
-| `atlas` | `string` | 图集文件路径 |
+| `atlas` | `string` | 图集文件路径，留空时与骨架同目录推导 |
 | `skin` | `string` | 皮肤名，留空使用默认皮肤 |
-| `timeScale` | `number` | 时间缩放 |
-| `paused` | `boolean` | 暂停推进时间 |
-| `physics` | `"none" \| "pose" \| "update"` | 物理模式 |
-| `hitArea` | `boolean` | 按下时自动做命中测试并触发 `onHit` |
+| `timeScale` | `number` | 时间缩放，默认 `1` |
+| `paused` | `boolean` | 暂停推进时间，默认 `false` |
+| `physics` | `"none" \| "pose" \| "update"` | 物理模式，默认 `"update"` |
+| `hitArea` | `boolean` | 按下时自动做命中测试并触发 `onHit`，默认 `false` |
 
 节点的尺寸取自模型的原始几何范围，不随动画变化，通常需要配合 `scale` 缩放使用。
 

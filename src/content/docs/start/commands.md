@@ -77,6 +77,34 @@ sidebar:
 | [spriteTransEffect](#spritetranseffect) | 设置精灵切换使用的转场效果 |
 | [spriteTransEffectReset](#spritetranseffectreset) | 重置精灵转场效果配置 |
 
+### Live2D
+
+| 命令 | 说明 |
+| --- | --- |
+| [live2d](#live2d-2) | 添加或局部更新 Live2D 模型 |
+| [live2dMotion](#live2dmotion) | 播放一次 Live2D 动作 |
+| [live2dExpression](#live2dexpression) | 设置或清除 Live2D 表情 |
+| [live2dParam](#live2dparam) | 覆盖单个 Live2D 参数 |
+| [live2dParamReset](#live2dparamreset) | 清除全部 Live2D 参数覆盖 |
+| [live2dPart](#live2dpart) | 设置单个 Live2D 部件不透明度 |
+| [live2dRemove](#live2dremove) | 移除指定 Live2D 模型 |
+| [live2dClear](#live2dclear) | 移除所有 Live2D 模型 |
+
+### Spine
+
+| 命令 | 说明 |
+| --- | --- |
+| [spine](#spine-2) | 添加或局部更新 Spine 模型 |
+| [spineAnimation](#spineanimation) | 替换 Spine 指定轨道上的动画 |
+| [spineQueue](#spinequeue) | 将动画排入 Spine 指定轨道队列 |
+| [spineClearTracks](#spinecleartracks) | 清空 Spine 全部轨道 |
+| [spineSkin](#spineskin) | 切换 Spine 皮肤 |
+| [spineAttachment](#spineattachment) | 设置或移除 Spine 插槽附件 |
+| [spinePause](#spinepause) | 暂停 Spine 或调整播放速度 |
+| [spineReset](#spinereset) | 复位 Spine 模型姿势或物理 |
+| [spineRemove](#spineremove) | 移除指定 Spine 模型 |
+| [spineClear](#spineclear) | 移除所有 Spine 模型 |
+
 ### 音频
 
 | 命令 | 说明 |
@@ -1050,6 +1078,377 @@ NVL 模式中历史段落的文字颜色。
 | 参数 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `name` | `string` | — | 节点名称；省略时重置层的默认转场 |
+
+---
+
+## Live2D
+
+Live2D 模型挂载在舞台角色平面，跟随镜头缩放、景深与背景模糊。坐标系以舞台底部中心为原点，`pivot` 默认为 `[0.5, 1]`。
+
+使用该组命令需要 Live2D 插件与 Cubism Core 动态库（参见[Live2D 模型](/engine-api/live2d/)）。在缺少插件或 Web 环境下，模型不会渲染，但剧本会继续执行。
+
+- `fitHeight` 按模型画布高度自动换算缩放，并与 `scale` 相乘；传 `0` 关闭。
+- `x`、`y`、`scale`、`rotation`、`opacity`、`tint` 在 `fadeTime` 内平滑过渡；快进或快速定位时瞬时完成。
+- 存档与读档会恢复声明式状态（变换、开关、表情、参数覆盖与部件不透明度）；一次性动作（`live2dMotion`）不会在读档后重播。
+
+### live2d
+
+添加一个 Live2D 模型；同名模型已存在时按局部更新处理。更换 `src` 会清空原有 `expression`、`parameters`、`parts` 与待播动作。对正在离场的同名模型再次调用（除非显式传 `visible=false`）会取消离场。
+
+```sixu
+// 创建模型并按高度适配到舞台
+@live2d name="hiyori" src="live2d/Hiyori/Hiyori.model3.json" fitHeight=920 x=-280 look=true fadeTime=500
+
+// 局部更新位置与缩放
+@live2d name="hiyori" x=0 scale=1.05 fadeTime=400 noWait=false
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `string` | *必填* | 模型节点名称，全局唯一 |
+| `src` | `string` | 创建时必填 | `.model3.json` 入口路径（相对 `assets/`） |
+| `x` | `number` | `0` | X 坐标（舞台底部中心为原点） |
+| `y` | `number` | `0` | Y 坐标（舞台底部中心为原点） |
+| `scale` | `number` | `1` | 缩放系数（与 `fitHeight` 叠加生效） |
+| `fitHeight` | `number` | — | 目标高度（舞台单位，非负）；`0` 关闭 |
+| `pivot` | `[number, number]` | `[0.5, 1]` | 旋转与缩放中心点 |
+| `rotation` | `number` | `0` | 旋转角度（弧度） |
+| `opacity` | `number` | `1` | 不透明度（`0`~`1`） |
+| `visible` | `boolean` | `true` | 是否可见 |
+| `tint` | `string` | — | 色调颜色值 |
+| `zIndex` | `number` | `0` | 层级顺序 |
+| `physics` | `boolean` | `true` | 物理演算 |
+| `pose` | `boolean` | `true` | 姿态映射 |
+| `blink` | `boolean` | `true` | 自动眨眼 |
+| `breath` | `boolean` | `true` | 自动呼吸 |
+| `look` | `boolean` | `false` | 目光跟随指针 |
+| `idle` | `boolean` | `true` | 空闲自动播放 `Idle` 动作组 |
+| `hitTest` | `boolean` | `false` | 按下时自动命中检测并上报 `hit` |
+| `fadeTime` | `number` | `500` | 过渡与淡入时间（毫秒） |
+| `skippable` | `boolean` | `false` | 是否允许玩家点击跳过等待 |
+| `noWait` | `boolean` | `true` | 是否跳过等待过渡完成 |
+
+---
+
+### live2dMotion
+
+在指定 Live2D 模型上播放一次动作。命令非阻塞，模型就绪前发出的动作会在 `ready` 后补发，且不会在读档后重播。
+
+```sixu
+@live2dMotion name="hiyori" group="TapBody" index=0 priority=3 fadeIn=0.2 fadeOut=0.2
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `string` | *必填* | 模型节点名称 |
+| `group` | `string` | *必填* | 动作组名称，例如 `Idle` |
+| `index` | `number` | `0` | 组内动作序号（整数，≥ 0） |
+| `priority` | `number` | `2` | 优先级：`0` 不替换 / `1` 待机 / `2` 普通 / `3` 强制 |
+| `fadeIn` | `number` | — | 淡入秒数；负值沿用模型配置 |
+| `fadeOut` | `number` | — | 淡出秒数；负值沿用模型配置 |
+| `loop` | `boolean` | `false` | 是否循环播放 |
+
+---
+
+### live2dExpression
+
+设置或清除指定 Live2D 模型的表情。属于声明式状态，会随存档恢复。
+
+```sixu
+@live2dExpression name="hiyori" expression="f01"
+
+// 清除当前表情
+@live2dExpression name="hiyori" expression=""
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `string` | *必填* | 模型节点名称 |
+| `expression` | `string` | *必填* | 表情名称；留空 `""` 清除当前表情 |
+
+---
+
+### live2dParam
+
+覆盖指定 Live2D 模型的单个参数值。需要调整多个参数时可重复调用。属于声明式状态，会随存档恢复。
+
+```sixu
+@live2dParam name="hiyori" id="ParamAngleX" value=15
+@live2dParam name="hiyori" id="ParamAngleY" value=-10
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `string` | *必填* | 模型节点名称 |
+| `id` | `string` | *必填* | 参数 ID，例如 `ParamAngleX` |
+| `value` | `number` | *必填* | 参数数值 |
+
+---
+
+### live2dParamReset
+
+清除指定 Live2D 模型的全部参数覆盖，恢复为动作与自动效果驱动的值。
+
+```sixu
+@live2dParamReset name="hiyori"
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `string` | *必填* | 模型节点名称 |
+
+---
+
+### live2dPart
+
+设置指定 Live2D 模型某个部件的不透明度。属于声明式状态，会随存档恢复。
+
+```sixu
+@live2dPart name="hiyori" part="PartHairFront" opacity=0.3
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `string` | *必填* | 模型节点名称 |
+| `part` | `string` | *必填* | 部件 ID |
+| `opacity` | `number` | *必填* | 部件不透明度（`0`~`1`） |
+
+---
+
+### live2dRemove
+
+淡出并移除指定的 Live2D 模型。
+
+```sixu
+@live2dRemove name="hiyori" fadeTime=400 noWait=false
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `string` | *必填* | 模型节点名称 |
+| `fadeTime` | `number` | `500` | 离场淡出时间（毫秒） |
+| `skippable` | `boolean` | `false` | 是否允许玩家点击跳过等待 |
+| `noWait` | `boolean` | `true` | 是否跳过等待离场完成 |
+
+---
+
+### live2dClear
+
+淡出并移除舞台上所有 Live2D 模型。
+
+```sixu
+@live2dClear fadeTime=400 noWait=false
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `fadeTime` | `number` | `500` | 离场淡出时间（毫秒） |
+| `skippable` | `boolean` | `false` | 是否允许玩家点击跳过等待 |
+| `noWait` | `boolean` | `true` | 是否跳过等待离场完成 |
+
+---
+
+## Spine
+
+Spine 模型挂载在舞台角色平面，跟随镜头缩放、景深与背景模糊。坐标系以舞台底部中心为原点，`pivot` 默认为 `[0.5, 1]`。
+
+使用该组命令需要 Spine 插件（参见[Spine 骨骼动画](/engine-api/spine/)）。在缺少插件或 Web 环境下，模型不会渲染，但剧本会继续执行。
+
+- `fitHeight` 按模型参考包围盒高度自动换算缩放，并与 `scale` 相乘；传 `0` 关闭，模型参考高度为 `0` 时不生效。
+- `x`、`y`、`scale`、`rotation`、`opacity`、`tint` 在 `fadeTime` 内平滑过渡；快进或快速定位时瞬时完成。
+- 存档与读档会恢复声明式状态（`src`、`atlas`、`skin`、`timeScale`、`paused`、`physics`、`hitArea`、变换、`tint`、`visible`）；一次性命令（`spineAnimation`、`spineQueue`、`spineClearTracks`、`spineAttachment`、`spineReset`）在运行时按顺序排队执行（含模型就绪前），但不会在读档后重播。
+
+### spine
+
+添加一个 Spine 模型；同名模型已存在时按局部更新处理。更换 `src` 或 `atlas` 会重新加载模型并清空待执行的一次性请求。对正在离场的同名模型再次调用（除非显式传 `visible=false`）会取消离场。
+
+```sixu
+// 创建模型并指定皮肤
+@spine name="hero" src="spine/hero/hero.skel" fitHeight=760 x=320 skin="default" fadeTime=500
+
+// 局部更新位置与播放速度
+@spine name="hero" x=120 timeScale=1.2 fadeTime=400
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `string` | *必填* | 模型节点名称，全局唯一 |
+| `src` | `string` | 创建时必填 | 骨架文件路径（`.json` 或 `.skel`，相对 `assets/`） |
+| `atlas` | `string` | `""` | 图集路径；留空时与骨骼同目录推导 |
+| `skin` | `string` | `""` | 皮肤名称；留空使用模型默认皮肤 |
+| `timeScale` | `number` | `1` | 动画速度倍率（非负） |
+| `paused` | `boolean` | `false` | 是否暂停时间轴 |
+| `physics` | `"none" \| "pose" \| "update"` | `"update"` | 物理模式 |
+| `hitArea` | `boolean` | `false` | 是否在按下时上报命中包围框 |
+| `x` | `number` | `0` | X 坐标（舞台底部中心为原点） |
+| `y` | `number` | `0` | Y 坐标（舞台底部中心为原点） |
+| `scale` | `number` | `1` | 缩放系数（与 `fitHeight` 叠加生效） |
+| `fitHeight` | `number` | — | 目标高度（舞台单位，非负）；`0` 关闭 |
+| `pivot` | `[number, number]` | `[0.5, 1]` | 旋转与缩放中心点 |
+| `rotation` | `number` | `0` | 旋转角度（弧度） |
+| `opacity` | `number` | `1` | 不透明度（`0`~`1`） |
+| `visible` | `boolean` | `true` | 是否可见 |
+| `tint` | `string` | — | 色调颜色值 |
+| `zIndex` | `number` | `0` | 层级顺序 |
+| `fadeTime` | `number` | `500` | 过渡与淡入时间（毫秒） |
+| `skippable` | `boolean` | `false` | 是否允许玩家点击跳过等待 |
+| `noWait` | `boolean` | `true` | 是否跳过等待过渡完成 |
+
+---
+
+### spineAnimation
+
+替换 Spine 指定轨道上的当前动画（对应底层 `setAnimation`）。
+
+```sixu
+@spineAnimation name="hero" track=0 animation="walk" loop=true mix=0.2
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `string` | *必填* | 模型节点名称 |
+| `track` | `number` | `0` | 轨道序号（整数，≥ 0） |
+| `animation` | `string` | *必填* | 动画名称 |
+| `loop` | `boolean` | `false` | 是否循环播放 |
+| `mix` | `number` | — | 混合时长（秒）；负值沿用运行时默认 |
+| `delay` | `number` | — | 延迟时长（秒，非负） |
+| `time` | `number` | — | 起始播放位置（秒，非负） |
+
+---
+
+### spineQueue
+
+将动画排入 Spine 指定轨道的播放队列（对应底层 `addAnimation`）。参数与 [`spineAnimation`](#spineanimation) 相同。
+
+```sixu
+@spineAnimation name="hero" track=0 animation="jump" loop=false
+@spineQueue name="hero" track=0 animation="idle" loop=true mix=0.15
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `string` | *必填* | 模型节点名称 |
+| `track` | `number` | `0` | 轨道序号（整数，≥ 0） |
+| `animation` | `string` | *必填* | 动画名称 |
+| `loop` | `boolean` | `false` | 是否循环播放 |
+| `mix` | `number` | — | 混合时长（秒）；负值沿用运行时默认 |
+| `delay` | `number` | — | 延迟时长（秒，非负） |
+| `time` | `number` | — | 起始播放位置（秒，非负） |
+
+---
+
+### spineClearTracks
+
+清空 Spine 模型的全部轨道。`mix` 为正值时淡出，否则立即停止。
+
+```sixu
+@spineClearTracks name="hero" mix=0.3
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `string` | *必填* | 模型节点名称 |
+| `mix` | `number` | — | 淡出时长（秒）；正值表示淡出而非立即停止 |
+
+---
+
+### spineSkin
+
+切换 Spine 模型的皮肤，各槽位附件会恢复为该皮肤的默认配置。属于声明式状态，会随存档恢复。
+
+```sixu
+@spineSkin name="hero" skin="armor"
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `string` | *必填* | 模型节点名称 |
+| `skin` | `string` | *必填* | 皮肤名称 |
+
+---
+
+### spineAttachment
+
+设置或移除 Spine 插槽上的附件。
+
+```sixu
+@spineAttachment name="hero" slot="weapon" attachment="sword"
+
+// 移除附件
+@spineAttachment name="hero" slot="weapon" attachment=""
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `string` | *必填* | 模型节点名称 |
+| `slot` | `string` | *必填* | 插槽名称 |
+| `attachment` | `string` | *必填* | 附件名称；留空 `""` 移除附件 |
+
+---
+
+### spinePause
+
+暂停或恢复 Spine 模型时间轴，或调整播放速度倍率。属于声明式状态，会随存档恢复。
+
+```sixu
+@spinePause name="hero" paused=true
+@spinePause name="hero" paused=false timeScale=0.5
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `string` | *必填* | 模型节点名称 |
+| `paused` | `boolean` | — | 是否暂停时间轴 |
+| `timeScale` | `number` | — | 动画速度倍率（非负） |
+
+---
+
+### spineReset
+
+复位 Spine 模型姿势或物理约束。
+
+```sixu
+@spineReset name="hero" setupPose=true physics=true
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `string` | *必填* | 模型节点名称 |
+| `setupPose` | `boolean` | `true` | 是否恢复初始姿势并停止所有轨道 |
+| `physics` | `boolean` | `false` | 是否重置一次物理约束 |
+
+---
+
+### spineRemove
+
+淡出并移除指定的 Spine 模型。
+
+```sixu
+@spineRemove name="hero" fadeTime=400 noWait=false
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `string` | *必填* | 模型节点名称 |
+| `fadeTime` | `number` | `500` | 离场淡出时间（毫秒） |
+| `skippable` | `boolean` | `false` | 是否允许玩家点击跳过等待 |
+| `noWait` | `boolean` | `true` | 是否跳过等待离场完成 |
+
+---
+
+### spineClear
+
+淡出并移除舞台上所有 Spine 模型。
+
+```sixu
+@spineClear fadeTime=400 noWait=false
+```
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `fadeTime` | `number` | `500` | 离场淡出时间（毫秒） |
+| `skippable` | `boolean` | `false` | 是否允许玩家点击跳过等待 |
+| `noWait` | `boolean` | `true` | 是否跳过等待离场完成 |
 
 ---
 

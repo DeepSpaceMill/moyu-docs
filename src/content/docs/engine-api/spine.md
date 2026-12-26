@@ -4,7 +4,7 @@ sidebar:
   order: 11
 ---
 
-`<spine>` 节点用来在场景中显示 Spine 骨骼动画模型，支持多轨动画、混合过渡、皮肤与附件切换、暂停与时间缩放，以及点击命中测试。
+`<spine>` 节点用来在场景中显示 Spine 骨骼动画模型，支持多轨动画、混合过渡、皮肤与附件切换、暂停与时间缩放，以及点击命中测试。在标准框架的剧本中可直接调用 [`@spine*` 命令](/start/commands/#spine-1)。
 
 ## 许可证与获取插件
 
@@ -166,7 +166,7 @@ function Character() {
 
 ### 切换模型
 
-改变 `src` 会卸载旧模型并加载新的，动画、皮肤、附件等状态全部重置，加载完成后重新触发 `onReady`。
+在模型已加载的情况下，改变 `src` 或 `atlas` 都会卸载旧模型并加载新模型，动画、皮肤、附件等状态全部重置，加载完成后重新触发 `onReady`。
 
 旧模型上正在播放的动画会各收到一次 `onTrackDispose`。
 
@@ -203,7 +203,10 @@ ref.current?.executeCommand({
 // 清空轨道；mix > 0 时淡出
 ref.current?.executeCommand({ subCommand: 'clearTrack', track: 0, mix: 0.3 });
 
-// 清空全部轨道
+// 清空全部轨道；mix > 0 时淡出
+ref.current?.executeCommand({ subCommand: 'clearTracks', mix: 0.3 });
+
+// 不传 mix 或传 0 时立即停止
 ref.current?.executeCommand({ subCommand: 'clearTracks' });
 ```
 
@@ -212,7 +215,7 @@ ref.current?.executeCommand({ subCommand: 'clearTracks' });
 | `track` | `number` | 必填 | 轨道序号，从 0 开始 |
 | `animation` | `string` | — | 动画名，取自 `onReady` 的 `animations` |
 | `loop` | `boolean` | `false` | 是否循环 |
-| `mix` | `number` | `-1` | 过渡时长（秒）；负值使用默认值 |
+| `mix` | `number` | `-1`（`setAnimation` / `addAnimation`）<br />`0`（`clearTrack` / `clearTracks`） | 过渡或淡出时长（秒）；播放命令传负值使用默认混合，清空命令传正值淡出 |
 | `delay` | `number` | `0` | 延迟（秒） |
 | `time` | `number` | `0` | 起始播放位置（秒），仅 `setAnimation` 有效 |
 
@@ -449,6 +452,7 @@ ref.current?.executeCommand({ subCommand: 'setAttachment', slot: 'head-bb', name
 | 叠加的第二条动画顶掉了第一条 | 两次用了同一个 `track` | 第二条改用 `track: 1` |
 | 等动画播完一直没有反应 | 用 `onTrackDispose` 等非循环动画 | 改用 `onTrackComplete` |
 | 改对了 `atlas` 仍提示文件不存在 | 加载失败后不会自动重试 | 先把 `src` 设成 `null`，再设回原值 |
+| 设了 `hitArea` 但 `onHit` 不触发 | 外层或上层 `<container>` 默认 `hitTestSelf={true}` 拦住了指针事件，或当前没有启用的命中区 | 在纯布局容器上设置 `hitTestSelf={false}`，并确认命中区附件已启用 |
 | 命中测试总是返回空 | 模型当前没有启用任何命中区 | 见上方「命中测试可能什么都点不到」 |
 | 换皮肤后附件不对 | 换皮肤会恢复该皮肤的默认附件 | 换肤后重新调用 `setAttachment` |
 
@@ -482,7 +486,8 @@ Web 平台没有动态库可加载，节点会保持空白并通过 `onError` �
 - 物理的三种模式目前表现相同；
 - 图集页需为 RGBA8888，且每页必须声明 `size`；
 - 不提供骨骼级编辑（如运行时调整单根骨骼），也不支持混合皮肤组合、运行时重新打包图集；
-- 命中测试按包围盒判定，不是像素级精确命中。
+- 命中测试按包围盒判定，不是像素级精确命中；
+- 引擎 `<spine>` 节点本身不序列化轨道播放状态；使用标准框架的 `@spine*` 命令时，声明式属性（`src`、`atlas`、`skin`、`timeScale`、`paused`、`physics`、`hitArea` 与变换等）会随存档恢复，一次性动画与附件命令不会在读档后重播。
 
 ### 尺寸与裁剪
 

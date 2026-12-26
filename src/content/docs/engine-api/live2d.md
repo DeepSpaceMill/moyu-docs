@@ -4,7 +4,7 @@ sidebar:
   order: 10
 ---
 
-`<live2d>` 节点用来在场景中显示 Cubism 模型，支持播放动作与表情、调整参数、控制部件透明度，以及点击命中测试。
+`<live2d>` 节点用来在场景中显示 Cubism 模型，支持播放动作与表情、调整参数、控制部件透明度，以及点击命中测试。在标准框架的剧本中可直接调用 [`@live2d*` 命令](/start/commands/#live2d-1)。
 
 ## 许可证与获取插件
 
@@ -368,7 +368,7 @@ const canvasY = (stageY - globalNodeY) / globalScale;
 | 收到 `code: 5` | 模型文件解析失败 | 确认模型由官方工具导出且未损坏 |
 | 模型大小或位置不合适 | 节点尺寸取自画布，通常大于舞台 | 调整 `scale` |
 | 点击命中测试总是未命中 | 传入了舞台坐标 | 按「坐标与尺寸」换算 |
-| 设了 `hitTest` 但 `onHit` 不触发 | 按下处不在模型上，或区域名不对 | 确认在模型可见区域按下；区域名取自 `ready` 的 `hitAreas` |
+| `look` 不跟随或设了 `hitTest` 但 `onHit` 不触发 | 外层或全屏遮罩 `<container>` 默认 `hitTestSelf={true}` 拦住了指针事件，或按下处不在区域内 | 在纯布局容器上设置 `hitTestSelf={false}` 并保持节点 `interactive`；区域名取自 `ready` 的 `hitAreas` |
 | 切换动作没有反应 | 优先级不足 | 提高 `priority` 或先调用 `stopAllMotions` |
 | 关闭 `idle` 后动作仍在播放 | 关闭 `idle` 只影响后续待机 | 同时调用 `stopAllMotions` |
 | `stopAllMotions` 后又开始播放 | `idle` 仍为开启状态 | 先关闭 `idle` |
@@ -379,7 +379,7 @@ const canvasY = (stageY - globalNodeY) / globalScale;
 
 - 支持 Normal、Add、Multiply 三种混合模式，使用其它模式或 5.3 offscreen 效果的模型会按近似方式绘制，并通过 `onBlendModeUnsupported` 提示；
 - 命中测试按部件包围盒判定；
-- 保存与读档不会保留模型的动作、表情与参数状态，读档后需要重新设置；
+- 引擎 `<live2d>` 节点本身不保存运行时的动作、表情与参数状态；使用标准框架的 `@live2d*` 命令时，声明式状态（变换、开关、表情、参数覆盖与部件不透明度）会随存档恢复，一次性动作（`@live2dMotion`）不会在读档后重播；
 - 暂不提供口型同步；
 - 自动待机使用名为 `Idle` 的动作组。
 - 暂不支持 Web 环境。
