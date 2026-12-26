@@ -1,56 +1,12 @@
 ---
-title: 快速上手与配置
+title: 快速开始
 sidebar:
   order: 2
 ---
 
-`myui` 通过 `App<E = ()>` 创建并运行事件循环，通过 `AppConfig` 统一配置脚本入口、窗口外观、双窗模式、调试桥与初始帧率调度。
+使用摸鱼UI（MYUI）启动一个桌面窗口只需要两段代码：Rust 宿主负责创建窗口并加载界面，React 入口负责描述界面内容。
 
-## 平台构造入口
-
-| 平台 | 构造方法 | 说明 |
-|------|----------|------|
-| 桌面端（`#[cfg(desktop)]`） | `App::new(config: AppConfig) -> anyhow::Result<Self>` | 优先复用 `config.tokio_handle` 或调用方当前的 Tokio runtime；否则自动创建内部多线程 runtime |
-| Android（`#[cfg(android)]`） | `App::new_android(android_app, config) -> anyhow::Result<Self>` | 绑定 `AndroidApp` 并初始化平台环境与事件循环 |
-| Web（`#[cfg(web)]`） | `App::new_web(config).await -> anyhow::Result<Self>` | 初始化浏览器端 Wasm 运行时与事件循环 |
-
-创建 `App` 后，可在调用 `run` 前通过 `app.create_proxy()` 获取可克隆、线程安全的 `AppProxy<E>`，最后调用 `app.run(handler)` 启动事件循环；不需要自定义 Rust 回调时直接传入 `EmptyHandler`。
-
-## 脚本入口：`EntrySource`
-
-`AppConfig` 支持四种构造方式，对应 `EntrySource` 枚举：
-
-| 构造方法 | 对应 `EntrySource` | 说明 |
-|----------|--------------------|------|
-| `AppConfig::platform_default()` | `EntrySource::PlatformDefault` | 使用平台默认发现逻辑（`--entry` / `--params` / `./index.json`、Android 启动 Intent 或 Web `__moyu_entry`） |
-| `AppConfig::from_entry_file(path)` | `EntrySource::EntryFile { path, params: None }` | 从指定的 `index.json`、皮肤清单路径或 URL 加载 |
-| `AppConfig::from_entry_file_with_params(path, params)` | `EntrySource::EntryFile { path, params }` | 同上，并传入自定义 `params` 字符串 |
-| `AppConfig::from_config(moyu_config)` | `EntrySource::Config(MoyuConfig)` | 直接以编程方式构造 `MoyuConfig`，无需 `index.json` |
-| `AppConfig::from_directory(dir, entry_filename)` | `EntrySource::Config(...)` | 便捷方法，直接加载指定目录下的 JS 入口，默认启用 `StageSizeConfig::Auto`、`window_resizable: true` 与 `skip_splash: true` |
-
-外部 JS 加载机制既便于开发期通过 `--entry` 参数指定调试入口，也支持在发布版中从应用数据目录加载或切换不同皮肤包。
-
-## `AppConfig` 与 `WindowConfig` 默认值
-
-| 配置方法 | 对应字段 | 默认值 | 说明 |
-|----------|----------|--------|------|
-| `with_title(title)` | `window.title` | `None`（回退至 `MoyuConfig::window_title`） | 主窗口标题 |
-| `with_initial_size(w, h)` | `window.initial_size` | `None`（回退至 `MoyuConfig::initial_surface_size`） | 初始逻辑尺寸 |
-| `with_min_size(min)` | `window.min_size` | `Some((400, 300))` | 窗口最小逻辑尺寸 |
-| `with_resizable(resizable)` | `window.resizable` | `None`（回退至 `MoyuConfig::window_resizable`） | 是否允许调整大小 |
-| `with_decorations(decorations)` | `window.decorations` | `true` | 是否显示系统标题栏与边框 |
-| `with_transparent(transparent)` | `window.transparent` | `None`（回退至 `MoyuConfig::window_transparent`） | 是否启用窗口背景透明 |
-| `with_window_mode(mode)` | `window.mode` | `WindowMode::Single` | `Single` 单窗或 `NativeBackdrop` 双窗覆盖层模式 |
-| `with_win11_rounded_corners(rounded)` | `window.win11_rounded_corners` | `true` | Windows 11 无边框窗口是否请求系统圆角 |
-| `with_resize_border_width(px)` | `window.resize_border_width` | `6.0` | 无边框窗口边缘缩放命中宽度（逻辑像素）；设为 `0.0` 禁用 |
-| `with_overlay_title(title)` | `window.overlay_title` | `"UI Overlay"` | `NativeBackdrop` 模式下覆盖层窗口标题 |
-| `with_web_mount_element_id(id)` | `window.web_mount_element_id` | `"app"` | Web 构建时的 DOM 挂载容器 ID |
-| `with_debugger(enable)` | `enable_debugger` | `cfg!(debug_assertions)` | 是否启用调试桥 |
-| `with_logger(setup)` | `setup_logger` | `true` | 是否初始化日志系统 |
-| `with_initial_pacing(pacing)` | `initial_pacing` | `FramePacing::NativeRefresh` | 初始帧率调度策略 |
-| `with_tokio_handle(handle)` | `tokio_handle`（`#[cfg(native)]`） | `None` | 显式复用的 Tokio runtime 句柄 |
-
-## 最小可运行示例
+## 跑起第一个窗口
 
 ### Rust 宿主
 
@@ -66,7 +22,7 @@ fn main() -> anyhow::Result<()> {
 }
 ```
 
-### 前端入口（React + `@momoyu-ink/kit`）
+### React 界面（`@momoyu-ink/kit`）
 
 ```tsx
 import { createRoot } from '@momoyu-ink/kit';
@@ -82,4 +38,59 @@ function App() {
 createRoot().render(<App />);
 ```
 
-需要响应无边框拖拽、剪贴板、窗口状态或顶层弹层时，可直接使用 `@momoyu-ink/kit` 提供的 `<WindowDragRegion>`、`<Portal>`、`<BoxShadow>` 以及系统快捷函数，见 [UI 组件库（Kit）](/customize/kit-ui/)。
+启动后即可看到一个 960×640 的原生窗口，窗口尺寸变化时画布会自动适配。
+
+## 选择界面加载方式
+
+摸鱼UI将界面代码和资源与 Rust 主程序解耦，你可以按开发与分发场景选择合适的入口：
+
+| 场景 | 构造方法 | 说明 |
+|------|----------|------|
+| 快速起步 / 单套界面 | `AppConfig::from_directory("./ui", "index.js")` | 直接指向前端构建目录，无需配置文件；画布默认自动跟随窗口大小 |
+| 完整配置 / 多皮肤切换 | `AppConfig::from_entry_file(path)` / `from_entry_file_with_params(path, params)` | 通过 `index.json` 配置字体、多倍图、自定义鼠标指针等；适合从应用数据目录动态加载和切换皮肤包 |
+| 开发期命令行调试 | `AppConfig::platform_default()` | 自动读取启动参数 `--entry` / `--params` 或当前目录的 `index.json`，开发时可直接指向本地输出目录 |
+| 在 Rust 代码中直接配置 | `AppConfig::from_config(moyu_config)` | 不依赖外部 `index.json`，适合把字体、背景色、抗锯齿等配置直接写进主程序 |
+
+## 常见场景：无边框自定义标题栏窗口
+
+很多桌面工具希望去掉系统默认标题栏，自己绘制标题栏和阴影。在 Rust 侧关闭系统边框并保留边缘缩放与系统圆角即可：
+
+```rust
+let config = AppConfig::from_directory("./ui", "index.js")
+    .with_title("My Tool")
+    .with_initial_size(1024, 680)
+    .with_decorations(false)
+    .with_resize_border_width(6.0)
+    .with_win11_rounded_corners(true);
+```
+
+然后在 React 界面中配合 `@momoyu-ink/kit` 的 `<WindowDragRegion>`（左键拖拽移动窗口、双击切换最大化/还原）与 `<BoxShadow>` 即可完成自定义标题栏与窗口投影，详见 [UI 组件库（Kit）](/customize/kit-ui/)。
+
+## 常用窗口配置速查
+
+| 配置方法 | 默认值 | 说明 |
+|----------|--------|------|
+| `with_title(title)` | 配置文件标题 | 主窗口标题 |
+| `with_initial_size(w, h)` | 配置文件尺寸 | 初始窗口逻辑尺寸 |
+| `with_min_size(min)` | `Some((400, 300))` | 窗口最小逻辑尺寸 |
+| `with_resizable(resizable)` | 配置文件设置 | 是否允许调整窗口大小 |
+| `with_decorations(decorations)` | `true` | 是否显示系统标题栏与边框 |
+| `with_transparent(transparent)` | 配置文件设置 | 是否启用窗口背景透明 |
+| `with_win11_rounded_corners(rounded)` | `true` | Windows 11 无边框窗口是否启用系统圆角 |
+| `with_resize_border_width(px)` | `6.0` | 无边框窗口边缘缩放拖拽宽度（逻辑像素）；设为 `0.0` 禁用 |
+| `with_window_mode(mode)` | `WindowMode::Single` | `Single` 单窗模式或 `NativeBackdrop` 双窗覆盖层模式 |
+| `with_overlay_title(title)` | `"UI Overlay"` | 双窗模式下覆盖层窗口标题 |
+| `with_web_mount_element_id(id)` | `"app"` | Web 构建时挂载到的 DOM 容器 ID |
+| `with_initial_pacing(pacing)` | `FramePacing::NativeRefresh` | 初始帧率调度策略 |
+
+:::tip
+如果主程序已经自行初始化了 Tokio 异步运行时或日志系统，可通过 `with_tokio_handle(handle)` 与 `with_logger(false)` 直接复用。
+:::
+
+## 多平台入口
+
+除了桌面端的 `App::new(config)`，同一套应用代码也可以在 Web 与 Android 上启动：
+
+- **桌面端（Windows / macOS / Linux）**：`App::new(config)?.run(handler)`
+- **Web**：`App::new_web(config).await?.run(handler)`
+- **Android**：`App::new_android(android_app, config)?.run(handler)`

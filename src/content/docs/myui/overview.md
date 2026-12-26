@@ -1,46 +1,31 @@
 ---
-title: 概览与定位
+title: 介绍
 sidebar:
   order: 1
 ---
 
 :::note
-`myui` 的文档目前临时放在末语文档站的末尾目录中，两个项目暂未拆分为独立文档站。
+摸鱼UI（MYUI）文档目前暂放在末语文档站的末尾目录中，两个项目暂未拆分为独立文档站。
 :::
 
-`myui`（`crates/myui`）是从末语引擎中沉淀出来的可嵌入通用 GUI 宿主库。它复用末语基于 `wgpu` 的保留模式场景图、布局与文本渲染以及 QuickJS / `@momoyu-ink/kit` React 运行时，对外暴露一组不依赖 `winit` 类型的 Rust API，用于在桌面、Web 与 Android 应用中承载现代 UI。
+摸鱼UI（MYUI）是一个可嵌入 Rust 应用的跨平台 GUI 库：**用 Rust 编写核心业务，用 React（`@momoyu-ink/kit`）构建界面**，由原生 GPU 引擎直接渲染。无需打包完整的浏览器内核，即可获得声明式界面开发体验与原生级性能。
 
-## 与 `moyu` 的并行关系
+## 适用场景
 
-`moyu`（视觉小说引擎）和 `myui`（通用 GUI 宿主库）位于同一层级，彼此不产生上下游依赖，共同复用底层共享 crate：
+- **轻量桌面应用与工具软件**：想要自定义无边框外观、细腻阴影与流畅动效，同时保持低内存占用与小分发体积。
+- **原生画面上的透明交互层（HUD / 覆层）**：需要在视频播放器、WebView、3D 视口等外部原生渲染画面之上，叠加半透明控制栏、菜单与弹层。
+- **支持动态换肤或界面热更新的应用**：界面以独立脚本和资源包形式加载，无需重新编译 Rust 主程序即可切换皮肤或分发主题。
+- **多端一致的跨平台界面**：同一套 React 界面代码运行在 Windows、macOS、Linux、Android 与 Web，避免不同平台样式割裂。
 
-- **共享底层**：`moyu_core`、`moyu_nodes`、`moyu_runtime`、`moyu_ops`、`moyu_resource`、`moyu_pal`、`moyu_winit`、`moyu_debugger`、`moyu_macros`。
-- **`moyu` 宿主**：面向完整游戏运行场景，额外集成音频（`moyu_audio`）、剧本（`moyu_scenario`）、视频（`moyu_video`）、手柄（`moyu_gamepad`）、Steam、Live2D、Spine 等能力。
-- **`myui` 宿主**：面向通用 GUI 应用，以 Rust lib crate 形式被宿主应用直接依赖，默认只装配 UI 所需节点、渲染器与系统插件。
+## 核心能力
 
-## 内置 UI 节点与精简依赖
-
-`myui` 启动时会注册以下内置节点与渲染器，并装配 `SystemPlugin` 与自定义鼠标指针支持：
-
-- **容器与布局**：`container`、`vbox`、`hbox`、`clip`
-- **基础视觉**：`sprite`、`animation`、`text`、`filter`、`backdrop`
-- **输入与编辑**：`input`、`editable`
-- **着色器**：`shader`、`shader-slot`
-
-以下游戏侧模块与可选编解码依赖**不在** `myui` 的依赖树中：
-
-- `moyu_audio`、`moyu_scenario`、`moyu_video`、`moyu_gamepad`
-- Steam、Live2D、Spine 插件与节点
-- `moyu_pal` 的可选 `symphonia` feature（`opus` / `symphonia` 编解码库仅在 `moyu_audio` / `moyu_video` 中启用）
-
-## 跨平台支持
-
-- **桌面端**：Windows、macOS、Linux（支持单窗模式与双窗透明覆盖层模式）
-- **Web 端**：WebAssembly（`App::new_web`）
-- **Android 端**：`App::new_android`（双窗模式自动回退为单窗）
+- **开箱即用的声明式 UI**：支持 Flex 风格布局（`vbox` / `hbox`）、高品质文字排版与富文本、图片与九宫格、输入框与输入法（IME）、裁剪与毛玻璃背景、自定义着色器，以及 `<WindowDragRegion>`、`<Portal>`、`<BoxShadow>` 等桌面常用组件。
+- **自然融入操作系统**：原生支持无边框窗口、透明背景、Windows 11 圆角、边缘缩放拖拽、系统剪贴板、全局快捷键拦截与关闭确认。
+- **专注 GUI、更轻更快**：只包含构建界面所需的渲染与交互能力，不夹带游戏引擎专属的剧情、音频、手柄等模块。
+- **清晰的业务与界面分工**：Rust 负责文件、网络、系统调用与重计算；React 专注界面与交互，两者通过简洁的命令与事件通信。
 
 ## 下一步
 
-- [快速上手与配置](/myui/getting-started/) — `App`、`AppConfig`、`EntrySource` 与最小可运行示例
-- [宿主回调、窗口模式与帧率调度](/myui/host-and-window/) — `AppHandler`、`AppContext`、`AppProxy`、`WindowMode`、`FramePacing`
-- [插件扩展与 JS 桥接](/myui/plugins-and-bridge/) — 使用 `myui::bridge` 注册自定义插件并向前端派发事件
+- [快速开始](/myui/getting-started/) — 跑起第一个窗口，并按场景选择界面加载与窗口配置
+- [窗口、交互与渲染控制](/myui/host-and-window/) — 在原生画面上叠加透明 UI、按需降帧待机、拦截快捷键与跨线程通知
+- [Rust 与界面通信](/myui/plugins-and-bridge/) — 把 Rust 业务能力暴露给 React 界面并推送实时状态

@@ -1,80 +1,108 @@
 ---
-title: 宿主回调、窗口模式与帧率调度
+title: 窗口、交互与渲染控制
 sidebar:
   order: 3
 ---
 
-`myui` 将底层事件循环、窗口组合和帧调度收口在 `AppHandler<E>`、`AppContext`、`AppProxy<E>`、`WindowMode` 与 `FramePacing` 中。公开 API **不暴露任何 `winit` 类型**；归一化后的输入类型统一由 `myui::input` 重新导出。
+构建实际桌面应用时，你通常不只是展示一个静态窗口，还需要叠加原生视频/视图、在界面静止时省电、响应全局快捷键或从后台线程推送消息。摸鱼UI（MYUI）通过 `AppHandler`、`AppContext` 与 `AppProxy` 提供这些能力。
 
-## `AppHandler<E = ()>`
+## 在原生画面之上叠加透明 UI
 
-宿主应用实现 `AppHandler<E>` 来挂载自定义插件、接收跨线程事件、拦截输入或控制退出行为。所有回调均提供默认空实现，无需自定义行为时可使用 `EmptyHandler`。
+如果你正在开发视频播放器、嵌入式 WebView 或 3D 视口应用，通常希望在原生渲染画面上方叠加半透明控制栏、菜单和弹层。
 
-### 生命周期回调
+将窗口模式设为 `WindowMode::NativeBackdrop` 后，摸鱼UI会在桌面端创建双窗结构：底层是供外部渲染器挂载的原生窗口，上层是无边框透明的 UI 覆盖层。
 
-| 方法 | 调用时机 |
+```rust
+let config = AppConfig::from_directory("./ui", "index.js")
+    .with_window_mode(WindowMode::NativeBackdrop);
+```
+
+- 在 `on_init` 或 `on_ready` 中通过 `ctx.backdrop_window_handle()` 或 `ctx.backdrop_native_wid()` 获取底层窗口句柄，挂载你的外部渲染器。
+- 当控制栏等覆层不需要显示时，调用 `ctx.set_overlay_visible(false)` 可以直接暂停覆层绘制，节省 GPU 开销。
+- 在 Web 与移动端，该模式会自动回退为标准单窗模式。
+
+## 按需降帧与零帧待机
+
+界面静止、窗口退居后台或全屏播放原生内容时，持续高帧率重绘只会浪费电量与 GPU。你可以随时调用 `ctx.set_frame_pacing(...)` 切换刷新策略：
+
+| 策略 | 适用场景 |
 |------|----------|
-| `on_init(&mut self, ctx)` | `Core` 与图形后端初始化完成、用户脚本启动前；适合在这里注册领域插件 |
-| `on_ready(&mut self, ctx)` | 用户脚本加载完毕、窗口展示后 |
-| `on_user_event(&mut self, event: E, ctx)` | 收到通过 `AppProxy::send_event` 投递的自定义事件 |
-| `on_idle(&mut self, ctx) -> Option<Duration>` | 事件循环空闲时调用；返回 `Some(delay)` 可指定下次唤醒延迟 |
-| `on_window_state_changed(&mut self, state: WindowState, ctx)` | 窗口状态（`idle` / `maximized` / `minimized` / `fullscreen`）变化时 |
-| `on_close_requested(&mut self, ctx) -> CloseAction` | 请求关闭窗口时；返回 `CloseAction::Allow` 允许关闭，`CloseAction::Prevent` 拦截 |
-| `on_shutdown(&mut self, ctx)` | 退出流程中、销毁 `QuickVM` 与 `Core` 之前 |
+| `FramePacing::NativeRefresh`（默认） | 跟随显示器刷新率，适合常规交互与动画 |
+| `FramePacing::FixedInterval(Duration)` | 按固定间隔刷新，适合限制功耗或与外部内容帧率对齐 |
+| `FramePacing::Paused` | 暂停画面重绘（0 fps），适合界面完全静止或后台待机；界面中的 `setTimeout` / `setInterval` 定时器与宿主的 `on_idle` 定时任务仍会准时唤醒，不中断业务逻辑 |
 
-### 输入拦截回调
+## 全局快捷键、输入拦截与关闭确认
 
-输入拦截回调返回 `EventAction::Propagate`（继续传递给 `Core` 与 JS）或 `EventAction::Consumed`（由宿主消费）：
+通过实现 `AppHandler`，宿主可以在事件进入界面之前先做处理——例如按 `F11` 切换全屏、在用户点击关闭按钮时弹窗确认或转为最小化到托盘。
 
-| 方法 | 参数说明 |
-|------|----------|
-| `on_key_event(target, input, ctx) -> EventAction` | `target` 为 `EventTarget::Primary` 或 `EventTarget::Backdrop`，`input` 为 `&KeyInput` |
-| `on_pointer_event(target, event, ctx) -> EventAction` | `event` 为 `PointerEvent::{Moved { physical_x, physical_y }, Entered, Left, Button { button, pressed }}` |
-| `on_wheel_event(target, delta_x, delta_y, mode, ctx) -> EventAction` | `mode` 为 `WheelEventDeltaMode` |
+输入拦截回调返回值含义如下：
 
-`myui::input` 重新导出 `KeyInput`、`KeyboardModifiers`、`PointerButton`、`TouchPhase`、`KeyboardEventKind`、`KeyboardLocation`、`WheelEventDeltaMode`。
+- `EventAction::Consumed`：宿主已处理完毕，不再交给界面。
+- `EventAction::Propagate`：继续传递给界面正常处理。
 
-## `AppContext<'a>`
+在双窗模式下，回调参数 `target` 还可以区分事件来自 UI 覆盖层（`EventTarget::Primary`）还是底层原生窗口（`EventTarget::Backdrop`）。
 
-传递给各个 `AppHandler` 回调的运行时控制句柄：
+```rust
+use myui::input::{KeyInput, KeyboardEventKind};
+use myui::{AppContext, AppHandler, CloseAction, EventAction, EventTarget};
 
-| 方法 | 说明 |
-|------|------|
-| `core() -> Option<&Arc<Core>>` | 在 `Core` 初始化后访问底层实例 |
-| `register_plugin(name, plugin)` | 向 `Core` 注册自定义插件 |
-| `backdrop_window_handle() -> Option<RawWindowHandle>` | 获取宿主/背景窗口的原生句柄（用于嵌入外部渲染表面） |
-| `backdrop_native_wid() -> Option<i64>` | 获取宿主/背景窗口的平台窗口 ID（Windows `HWND`、Linux Xlib/Xcb ID） |
-| `set_overlay_visible(visible)` / `is_overlay_visible()` | 控制覆盖层窗口显示状态；在 `NativeBackdrop` 模式下隐藏会停止覆盖层的 `wgpu` 渲染 |
-| `set_fullscreen(fullscreen) -> bool` / `is_fullscreen()` | 切换宿主窗口无边框全屏并同步覆盖层尺寸与外观 |
-| `set_cursors_visible(visible)` | 在宿主与覆盖层窗口上显示或隐藏系统鼠标指针 |
-| `frame_pacing() -> FramePacing` / `set_frame_pacing(pacing)` | 读取或立即切换当前帧率调度策略 |
-| `start_drag_window()` | 在宿主窗口上启动操作系统交互式拖拽 |
-| `request_redraw()` | 请求 UI 表面重绘一帧 |
-| `request_quit()` | 请求运行退出钩子并干净结束事件循环 |
+struct MyHandler {
+    has_unsaved_changes: bool,
+}
 
-## `AppProxy<E>`
+impl AppHandler for MyHandler {
+    fn on_key_event(
+        &mut self,
+        _target: EventTarget,
+        input: &KeyInput,
+        ctx: &mut AppContext,
+    ) -> EventAction {
+        if input.kind == KeyboardEventKind::KeyDown && input.key == "F11" {
+            ctx.set_fullscreen(!ctx.is_fullscreen());
+            return EventAction::Consumed;
+        }
+        EventAction::Propagate
+    }
 
-通过 `app.create_proxy()` 在运行前获取的轻量级、可克隆、线程安全句柄，适合在后台线程或异步任务中唤醒主事件循环：
+    fn on_close_requested(&mut self, _ctx: &mut AppContext) -> CloseAction {
+        if self.has_unsaved_changes {
+            // Trigger confirmation UI or minimize to tray instead of closing immediately.
+            return CloseAction::Prevent;
+        }
+        CloseAction::Allow
+    }
+}
+```
 
-- `send_event(event: E) -> anyhow::Result<()>` — 投递自定义事件到 `AppHandler::on_user_event`
-- `request_redraw()` — 请求 UI 表面重绘
-- `request_quit()` — 请求运行退出钩子并退出
+除了全屏切换，`AppContext` 还提供常用窗口控制：`ctx.set_cursors_visible(bool)`（隐藏/显示鼠标指针，适合全屏观影）、`ctx.start_drag_window()`（开始拖动窗口）与 `ctx.request_quit()`（主动退出应用）。如需在界面或宿主侧响应最大化、最小化、全屏等状态变化，可覆盖 `on_window_state_changed`。
 
-## 窗口模式：`WindowMode`
+## 从后台线程更新界面
 
-| 模式 | 说明 |
-|------|------|
-| `WindowMode::Single` | 默认标准单窗模式，支持有边框、无边框和透明窗口 |
-| `WindowMode::NativeBackdrop` | 桌面双窗合成模式：原生宿主窗口暴露 `backdrop_window_handle()` / `backdrop_native_wid()`（可用于嵌入外部播放器、WebView 等原生视图），其上覆盖一个无边框透明的归属窗口运行 `wgpu` UI。Web 与移动端自动回退为 `Single` |
+网络请求、文件扫描、下载进度或外部设备消息通常在后台线程产生。在调用 `app.run(...)` 之前先获取一个线程安全、可克隆的 `AppProxy`：
 
-在 `NativeBackdrop` 模式下，当上层界面无需展示时调用 `ctx.set_overlay_visible(false)` 可以直接停止覆盖层的 `wgpu` 绘制，避免无谓开销。
+```rust
+enum AppEvent {
+    ScanProgress(u32),
+}
 
-## 帧率调度：`FramePacing`
+let proxy = app.create_proxy();
+std::thread::spawn(move || {
+    let _ = proxy.send_event(AppEvent::ScanProgress(50));
+});
+```
 
-| 策略 | 行为 |
-|------|------|
-| `FramePacing::NativeRefresh` | 默认值，按当前显示器原生刷新率驱动重绘 |
-| `FramePacing::FixedInterval(Duration)` | 按固定间隔驱动重绘（例如与外部媒体帧率匹配） |
-| `FramePacing::Paused` | 暂停 UI 重绘（0 fps），但仍会在 QuickJS `setTimeout` / `setInterval` 定时器到期（通过 `vm_wake_hook` 与 `next_timer_deadline`）或 `on_idle` 返回延迟时精确唤醒 |
+消息会回到主线程的 `AppHandler::on_user_event` 中处理。`AppProxy` 同时提供 `request_redraw()` 与 `request_quit()`，方便后台任务触发界面刷新或优雅退出。
 
-当应用切入后台、最小化或纯原生视频全屏播放且 UI 静止时，可在 `AppHandler` 中切换到 `FramePacing::Paused`；需要恢复动画或交互反馈时再切回 `NativeRefresh` 或 `FixedInterval`。
+## 生命周期回调速查
+
+所有回调都有默认空实现，只需按需覆盖：
+
+| 回调 | 触发时机 | 常见用途 |
+|------|----------|----------|
+| `on_init` | 窗口与渲染环境准备就绪、界面脚本启动前 | 注册业务插件、挂载底层原生渲染器 |
+| `on_ready` | 界面加载完成、窗口展示后 | 启动首屏业务、恢复上次会话 |
+| `on_user_event` | 收到后台线程通过 `AppProxy::send_event` 发来的消息 | 将后台结果同步给界面或更新应用状态 |
+| `on_idle` | 主循环空闲时 | 驱动轻量的定时检查，可返回下次唤醒延迟 |
+| `on_window_state_changed` | 窗口在常规、最大化、最小化、全屏间切换 | 调整全屏状态下的降帧或界面表现 |
+| `on_close_requested` | 用户点击关闭窗口时 | 保存确认或最小化到托盘 |
+| `on_shutdown` | 应用即将退出前 | 持久化状态、释放外部资源 |

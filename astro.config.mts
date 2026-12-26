@@ -92,7 +92,7 @@ export default defineConfig({
           items: [{ autogenerate: { directory: 'more' } }],
         },
         {
-          label: 'MYUI',
+          label: '摸鱼UI（MYUI）',
           items: [{ autogenerate: { directory: 'myui' } }],
         },
       ],
