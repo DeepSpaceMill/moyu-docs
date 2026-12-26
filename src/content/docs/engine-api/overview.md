@@ -108,7 +108,7 @@ const { width, height, scaleFactor } = getStageSize();
 ## 后续章节
 
 - [事件系统](/engine-api/events) — 完整的事件类型和监听方式
-- [节点操作](/engine-api/nodes) — `executeNodeCommand` 详解
+- [节点操作](/engine-api/nodes) — `executeNodeCommand` 与 `getBounds()` / `getNodeBounds()` 详解
 - [着色器 API](/engine-api/shader) — `shader` / `shader-slot`、命令与自定义 WGSL
 - [音频 API](/engine-api/audio) — 音频插件完整参考
 - [剧本引擎 API](/engine-api/scenario) — 剧本和变量管理

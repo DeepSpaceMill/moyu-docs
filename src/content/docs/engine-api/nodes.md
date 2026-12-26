@@ -144,16 +144,27 @@ videoRef.current?.executeCommand({ subCommand: 'setLoop', enabled: true });
 | `"ended"` | 播放完毕 |
 | `"error"` | 出错 |
 
+## 节点边界查询
+
+通过 `ref.current?.getBounds()` 可以同步获取节点在舞台逻辑坐标系中的全局内容边界（`NodeBounds`），常用于为 `<Portal>` 弹出层或悬浮菜单计算锚点位置，并配合 `clampToStage` 贴边防溢出：
+
+```tsx
+const bounds = triggerRef.current?.getBounds();
+// { x: number, y: number, width: number, height: number }
+```
+
 ## 底层 API
 
 如果你需要直接通过节点 ID 调用（不通过 ref）：
 
 ```typescript
-import { executeNodeCommand } from '@momoyu-ink/kit';
+import { executeNodeCommand, getNodeBounds } from '@momoyu-ink/kit';
 
 const result = executeNodeCommand(nodeId, {
   subCommand: 'finishPrinting',
 });
+
+const bounds = getNodeBounds(nodeId);
 ```
 
 大多数情况下，使用 ref 方式更方便，也更符合 React 的编程模式。

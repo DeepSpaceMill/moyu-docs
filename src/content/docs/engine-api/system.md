@@ -30,7 +30,7 @@ executePluginCommand('system', {
 ```typescript
 executePluginCommand('system', {
   subCommand: 'setWindowState',
-  state: 'fullscreen',   // 'maximized' | 'minimized' | 'fullscreen' | 'normal'
+  state: 'fullscreen',   // 'idle' | 'maximized' | 'minimized' | 'fullscreen'
 });
 ```
 
@@ -40,8 +40,20 @@ executePluginCommand('system', {
 const state = executePluginCommand('system', {
   subCommand: 'getWindowState',
 });
-// 返回 'maximized' | 'minimized' | 'fullscreen' | 'normal'
+// 返回 'idle' | 'maximized' | 'minimized' | 'fullscreen'
 ```
+
+### startDragWindow — 启动窗口拖拽
+
+启动操作系统交互式窗口拖拽，通常在无边框窗口标题栏的指针按下事件中调用。
+
+```typescript
+executePluginCommand('system', {
+  subCommand: 'startDragWindow',
+});
+```
+
+`@momoyu-ink/kit` 也提供了封装函数 `startDragWindow()` 与无素材组件 [`<WindowDragRegion>`](/customize/kit-ui/#windowdragregion)。
 
 ### setTitle — 设置窗口标题
 
@@ -212,6 +224,26 @@ const text = await executePluginCommand('system', {
 `format: 'binary'` 暂不支持，传入后会返回错误。
 :::
 
+## 剪贴板
+
+### readClipboard — 读取剪贴板文本
+
+```typescript
+const text = await executePluginCommand('system', {
+  subCommand: 'readClipboard',
+});
+// 返回 string | null
+```
+
+### writeClipboard — 写入剪贴板文本
+
+```typescript
+await executePluginCommand('system', {
+  subCommand: 'writeClipboard',
+  text: 'hello moyu',
+});
+```
+
 ## 应用控制
 
 ### openUrl — 在默认浏览器中打开链接
@@ -252,3 +284,13 @@ executePluginCommand('system', {
 :::caution
 此命令会立即关闭应用，请确保在调用前已保存用户数据。
 :::
+
+## Kit 快捷函数
+
+`@momoyu-ink/kit` 针对常用系统命令导出了强类型异步封装，可直接导入使用：
+
+- `startDragWindow()`
+- `readClipboardText()` / `writeClipboardText(text)`
+- `getWindowState()` / `setWindowState(state)`
+- `setWindowTitle(title)`
+- `quit()`

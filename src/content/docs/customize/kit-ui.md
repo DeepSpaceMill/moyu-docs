@@ -139,7 +139,7 @@ type ControlStateValue<T> = T | readonly [idle: T, hover?: T, press?: T, disable
 
 ## Select
 
-下拉选择，展开的选项列表挂在触发按钮下方。
+下拉选择。展开的选项列表默认通过 `<Portal>` 挂载到顶层渲染，自动越过父级 `<clip>` 与层叠限制，并使用 `Node.getBounds()` 与 `clampToStage` 相对触发按钮定位、贴边防溢出。支持点击外部（`dismissOnOutsideClick`）或按 `Escape`（`dismissOnEscape`）自动关闭。
 
 ```tsx
 <Select
@@ -170,6 +170,9 @@ type ControlStateValue<T> = T | readonly [idle: T, hover?: T, press?: T, disable
 | `textStyle` | `ControlStateValue<ControlTextStyle>` | — | 文字样式 |
 | `textOffsetX` / `textOffsetY` | `number` | `0` | 文字偏移 |
 | `textAlign` | `'left' \| 'center' \| 'right'` | `'center'` | 文字对齐 |
+| `portal` | `boolean` | `true` | 是否通过 `<Portal>` 挂载到顶层渲染；设为 `false` 时退回就地挂载 |
+| `portalHost` | `string` | `'default'` | 启用 portal 时目标 `<PortalHost>` 的名称（未挂载对应 Host 时回退至根节点） |
+| `portalZIndex` | `number` | `10000`（回退根节点时） | 覆盖 portal 图层的 `zIndex` |
 
 选中同一个值时不会重复触发 `onValueChange`。
 
@@ -301,6 +304,148 @@ function List() {
 | `handleContentLayout` | `(event: LayoutEvent) => void` | 交给 `ScrollView` 内部绑定 |
 
 `immediate` 为 `true` 时跳过弹簧动画直接定位。
+
+## Portal 与弹层定位
+
+`<Portal>` 基于原生 reconciler 的 `createPortal` 实现，可将弹出菜单、下拉列表、对话框等渲染到顶层容器，避免被父级 `<clip>` 裁剪或被兄弟节点的 `zIndex` 遮挡。
+
+### 零配置默认用法
+
+默认无需放置 `<PortalProvider>` 或 `<PortalHost>`：`<Portal>` 会自动挂载到 `Node.rootNode()`（默认 `zIndex = 10000`），并使用按需共享的 LIFO `Escape` 关闭栈（仅在至少存在一个开启 `dismissOnEscape` 的 portal 时才注册全局 `keydown` 监听）。
+
+```tsx
+import { Portal } from '@momoyu-ink/kit';
+
+{open && (
+  <Portal dismissOnOutsideClick dismissOnEscape onDismiss={() => setOpen(false)}>
+    <container x={anchor.x} y={anchor.y}>
+      {/* Floating menu content */}
+    </container>
+  </Portal>
+)}
+```
+
+| 属性 | 类型 | 默认值 | 说明 |
+|------|------|--------|------|
+| `host` | `string` | `'default'` | 目标 `<PortalHost>` 名称 |
+| `container` | `Node` | — | 显式指定目标 `Node` 容器；传入时覆盖 `host` 查找 |
+| `zIndex` | `number` | `10000`（回退根节点时） | 覆盖当前 portal 入口容器的 `zIndex` |
+| `interactive` | `boolean` | — | 透传给 portal 入口容器 |
+| `dismissOnOutsideClick` | `boolean` | `false` | 在弹层后方放置全舞台点击遮罩，点击外部时调用 `onDismiss` |
+| `dismissOnEscape` | `boolean` | `false` | 注册到 LIFO `Escape` 关闭栈，按 `Escape` 时关闭最顶层弹层 |
+| `onDismiss` | `() => void` | — | 请求关闭回调 |
+| `label` | `string` | `'portal-entry'` | 调试标签 |
+| `children` | `ReactNode` | — | 要挂载到顶层的内容 |
+
+### 可选：`PortalProvider` 与 `PortalHost`
+
+需要明确划分命名图层（如 `popover`、`modal`、`tooltip`）或隔离某棵子树的 `Escape` 关闭栈时，可以在上层包裹 `<PortalProvider>` 并放置对应 `<PortalHost>`：
+
+```tsx
+import { Portal, PortalHost, PortalProvider } from '@momoyu-ink/kit';
+
+<PortalProvider>
+  <AppContent />
+  <PortalHost name="popover" zIndex={1000} />
+  <PortalHost name="modal" zIndex={2000} />
+</PortalProvider>
+```
+
+`<PortalHost>` 本身不会因 portal 内容挂载、更新或卸载而重渲染。
+
+### 底层辅助：`createPortal` 与 `clampToStage`
+
+- `createPortal(children, container, key?)` — 直接将 React 子树挂载到任意末语 `Node` 实例。
+- `clampToStage({ x, y, width, height, stageWidth, stageHeight, margin = 8 })` — 将弹层坐标裁剪在舞台安全边距内，常与 `ref.current?.getBounds()` 配合使用，见[节点边界查询](/engine-api/nodes/#节点边界查询)。
+
+## BoxShadow
+
+无素材 CSS 盒阴影组件，内部基于解析 `erf` 高斯模糊圆角矩形 WGSL 着色器实现。多个 `<BoxShadow>` 实例共享同一份源码，经引擎 [Pipeline 缓存](/engine-api/shader/#pipeline-缓存)后不会重复编译着色器。
+
+```tsx
+import { BoxShadow } from '@momoyu-ink/kit';
+
+// OS-native elevation preset
+<BoxShadow width={320} height={180} borderRadius={12} elevation="md" theme="dark" />
+
+// Custom CSS-style shadow
+<BoxShadow
+  width={320}
+  height={180}
+  borderRadius={[12, 12, 4, 4]}
+  offsetX={0}
+  offsetY={8}
+  blur={24}
+  spread={2}
+  color="#000000"
+  opacity={0.45}
+  cutout
+/>
+```
+
+操作系统预设如下：
+
+- `'windows'`：遵循 Microsoft Fluent 2 Elevation tokens（`shadow8`、`shadow16`、`shadow28`，包含主阴影与环境阴影双层）。
+- `'macos'`：采用 macOS 浮动面板阴影比例。
+- `'auto'`（默认）：通过 `getPlatform()` 自动选择——macOS 使用 `'macos'`，其余平台使用 `'windows'`。
+
+| 属性 | 类型 | 默认值 | 说明 |
+|------|------|--------|------|
+| `width` / `height` | `number` | 必填 | 被投影矩形的逻辑尺寸（不含阴影外扩边距） |
+| `platform` | `'auto' \| 'windows' \| 'macos'` | `'auto'` | 预设平台风格 |
+| `elevation` | `'sm' \| 'md' \| 'lg'` | `'lg'` | 预设层级 |
+| `theme` | `'dark' \| 'light'` | `'dark'` | 预设明暗主题 |
+| `offsetX` / `offsetY` | `number` | 预设值 | 手动覆盖阴影偏移 |
+| `blur` | `number` | 预设值 | 手动覆盖模糊半径 |
+| `spread` | `number` | `0` | 阴影扩展/收缩距离 |
+| `borderRadius` | `number \| readonly [number, number, number, number]` | `0` | 统一圆角或 `[左上, 右上, 右下, 左下]` 四角半径 |
+| `color` | `string` | `'#000000'` | 十六进制颜色（支持 `#RGB`、`#RGBA`、`#RRGGBB`、`#RRGGBBAA`） |
+| `opacity` | `number` | `1` | 透明度系数（0~1），与颜色及预设 alpha 相乘 |
+| `inset` | `boolean` | `false` | 启用内阴影，裁剪在圆角矩形内部 |
+| `cutout` | `boolean` | `false` | 丢弃矩形内部像素，适合半透明面板避免阴影透出 |
+
+:::note
+传入 `offsetX`、`offsetY`、`blur`、`spread` 或 `inset` 任一手动参数时，组件会自动关闭预设的副层环境阴影，退回单层 CSS 阴影语义。
+:::
+
+## WindowDragRegion
+
+基于 `<clip>` 的无素材无边框窗口拖拽区。左键按下触发操作系统交互式拖拽（`startDragWindow`），可选双击切换最大化与常规（`idle`）状态。
+
+```tsx
+import { WindowDragRegion } from '@momoyu-ink/kit';
+
+<WindowDragRegion
+  width={960}
+  height={40}
+  doubleClickMaximize
+  onWindowStateChange={(state) => console.log('state:', state)}
+>
+  <text x={16} y={10} text="标题栏" fontSize={14} fillColor="#FFFFFF" />
+</WindowDragRegion>
+```
+
+| 属性 | 类型 | 默认值 | 说明 |
+|------|------|--------|------|
+| `width` / `height` | `number` | 必填 | 拖拽区域逻辑尺寸 |
+| `doubleClickMaximize` | `boolean` | `true` | 是否允许左键双击切换最大化与 `idle` |
+| `onWindowStateChange` | `(state: WindowState) => void` | — | 双击切换窗口状态完成后的回调 |
+
+其余属性继承 `<clip>`（`x`、`y`、`interactive` 默认 `true`、`onMouseDown`、`onDoubleClick`、`children` 等）。
+
+## 系统快捷函数
+
+`@momoyu-ink/kit` 直接导出了常用 `system` 插件命令的强类型封装，详细行为见[系统 API](/engine-api/system/)：
+
+| 函数 | 返回值 | 说明 |
+|------|--------|------|
+| `startDragWindow()` | `Promise<void>` | 启动操作系统交互式窗口拖拽 |
+| `readClipboardText()` | `Promise<string \| null>` | 读取系统剪贴板纯文本 |
+| `writeClipboardText(text)` | `Promise<void>` | 写入系统剪贴板纯文本 |
+| `getWindowState()` | `Promise<WindowState>` | 获取当前窗口状态（`'idle' \| 'maximized' \| 'minimized' \| 'fullscreen'`） |
+| `setWindowState(state)` | `Promise<void>` | 设置窗口状态 |
+| `setWindowTitle(title)` | `Promise<void>` | 设置窗口标题 |
+| `quit()` | `Promise<void>` | 立即退出应用 |
 
 ## 淡入淡出：useFadeInOut 系列
 

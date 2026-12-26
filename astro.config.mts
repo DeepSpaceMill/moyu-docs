@@ -91,6 +91,10 @@ export default defineConfig({
           label: '更多',
           items: [{ autogenerate: { directory: 'more' } }],
         },
+        {
+          label: 'MYUI',
+          items: [{ autogenerate: { directory: 'myui' } }],
+        },
       ],
       lastUpdated: true,
       editLink: {

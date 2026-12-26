@@ -10,19 +10,26 @@ sidebar:
 
 ```
 crates/
-├── moyu/          # 主入口 crate，整合所有模块
+├── moyu/          # 主入口 crate（游戏可执行入口），整合全部游戏模块
+├── myui/          # 可嵌入通用 GUI 宿主库 crate
+├── winit/         # moyu 与 myui 共用的 winit 事件转换与窗口辅助
 ├── core/          # 核心引擎：渲染循环、事件、节点树、插件系统
 ├── nodes/         # 内置节点类型（Sprite、Text、Animation 等）
 ├── runtime/       # QuickJS VM 封装
 ├── ops/           # JS ↔ Rust 桥接操作
 ├── resource/      # 资源加载与管理（纹理、字体等）
 ├── audio/         # 音频系统（Kira + Symphonia）
+├── video/         # 视频播放
 ├── platform/      # 平台抽象层（文件系统、日志、时间等）
 ├── scenario/      # 剧情脚本执行器
 ├── gamepad/       # 手柄输入
+├── debugger/      # 运行时调试桥
 ├── macros/        # 过程宏（#[derive(Node)]、#[derive(Plugin)] 等）
+├── devtool/       # 统一 Rust CLI / GUI 开发工具链
 └── run_wasm/      # WASM 构建与开发服务器
 ```
+
+`moyu`（视觉小说引擎）与 `myui`（通用 GUI 宿主库）属于并行宿主层，共用下方的 `core`、`nodes`、`runtime`、`ops` 等模块；。详见 [MYUI 概览](/myui/overview/)。
 
 ## 启动流程
 

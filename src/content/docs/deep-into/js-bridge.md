@@ -36,6 +36,9 @@ Kit SDK 将这些底层函数封装为用户友好的 API（`createRoot`、`exec
 | `remove_child` | 移除子节点 |
 | `remove_child_at` | 按索引移除子节点 |
 | `update_props` | 更新节点属性 |
+| `get_node_bounds` | 同步查询节点在舞台逻辑坐标系中的边界（`{ x, y, width, height }`） |
+| `focus_editable` | 聚焦可编辑文本节点 |
+| `blur_editable` | 取消聚焦可编辑文本节点 |
 
 ### executeNodeCommand / executePluginCommand
 

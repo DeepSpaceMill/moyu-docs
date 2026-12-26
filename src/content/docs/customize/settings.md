@@ -84,8 +84,9 @@ sidebar:
 | windowTitle                | string  | `moyu`              | 窗口的标题。                                                                                                              |
 | windowState                | string  | `idle`              | 窗口的初始状态。可能的值：`idle`, `minimized`, `maximized`, `fullscreen`。                                                |
 | windowResizable            | boolean | false               | 窗口可否任意调整大小。                                                                                                      |
+| windowTransparent          | boolean | false               | 窗口背景是否支持透明（配合透明底色或无边框覆层使用）。                                                                       |
 | initialSurfaceSize          | string  | `1280x720`          | 表面的初始尺寸。                                                                                                              |
-| stageSize                  | string  | `1280x720`          | 舞台的尺寸。                                                                                                              |
+| stageSize                  | string  | `1280x720`          | 舞台的逻辑尺寸；设为 `"auto"` 时自动跟随窗口逻辑尺寸（适合响应式 GUI 应用）。                                                 |
 | presentMode                | string  | `recommended`       | 表面的呈现模式。可能的值：`recommended`, `autovsync`, `autonovsync`。除非你知道自己在做什么，否则不要更改此项。           |
 | backend                    | string  | `auto`              | 用于渲染的后端。可能的值：`auto`, `dx12`, `vulkan`, `gles`, `metal`, `webgpu`。除非你知道自己在做什么，否则不要更改此项。 |
 | <small>desiredMaximumFrameLatency</small> | number  | 2                   | 期望的最大帧延迟。除非你知道自己在做什么，否则不要更改此项。                                                              |
