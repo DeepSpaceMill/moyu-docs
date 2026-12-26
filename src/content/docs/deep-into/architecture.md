@@ -29,7 +29,7 @@ crates/
 └── run_wasm/      # WASM 构建与开发服务器
 ```
 
-`moyu`（视觉小说引擎）与 `myui`（通用 GUI 宿主库）属于并行宿主层，共用下方的 `core`、`nodes`、`runtime`、`ops` 等模块；。详见 [摸鱼UI（MYUI）介绍](/myui/overview/)。
+`moyu`（视觉小说引擎）与 `myui`（通用 GUI 宿主库）属于并行宿主层，共用下方的 `core`、`nodes`、`runtime`、`ops` 等模块。详见 [摸鱼UI（MYUI）介绍](/myui/overview/)。
 
 ## 启动流程
 

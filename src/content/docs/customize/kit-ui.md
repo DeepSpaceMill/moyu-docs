@@ -360,7 +360,7 @@ import { Portal, PortalHost, PortalProvider } from '@momoyu-ink/kit';
 
 ## BoxShadow
 
-无素材 CSS 盒阴影组件，内部基于解析 `erf` 高斯模糊圆角矩形 WGSL 着色器实现。多个 `<BoxShadow>` 实例共享同一份源码，经引擎 [Pipeline 缓存](/engine-api/shader/#pipeline-缓存)后不会重复编译着色器。
+无素材 CSS 盒阴影组件，底层直接由引擎原生 `<rect>` 阴影管线渲染（解析 `erf` 高斯模糊），无需运行期编译自定义着色器，不引入额外布局偏移，并自动参与 GPU 实例化合批。
 
 ```tsx
 import { BoxShadow } from '@momoyu-ink/kit';
@@ -407,6 +407,22 @@ import { BoxShadow } from '@momoyu-ink/kit';
 :::note
 传入 `offsetX`、`offsetY`、`blur`、`spread` 或 `inset` 任一手动参数时，组件会自动关闭预设的副层环境阴影，退回单层 CSS 阴影语义。
 :::
+
+### 配合 `<rect>` 单节点绘制：`resolveBoxShadowPreset`
+
+如果面板或卡片本身已经使用 `<rect>` 绘制，可以直接调用 `resolveBoxShadowPreset(options)` 生成 `RectShadow[]` 传给 `<rect shadows={...} />`，避免额外包一层 `<BoxShadow>` 节点。
+
+```tsx
+import { resolveBoxShadowPreset } from '@momoyu-ink/kit';
+
+<rect
+  width={320}
+  height={180}
+  borderRadius={12}
+  backgroundColor="#1E2430"
+  shadows={resolveBoxShadowPreset({ elevation: 'md', theme: 'dark' })}
+/>
+```
 
 ## WindowDragRegion
 
@@ -521,6 +537,6 @@ function AnimatedList({ items }: { items: string[] }) {
 }
 ```
 
-支持的 `animated` 元素：`animated.container`、`animated.vbox`、`animated.hbox`、`animated.sprite`、`animated.text`、`animated.clip`、`animated.filter`、`animated.backdrop`、`animated.animation`、`animated.video`。
+支持的 `animated` 元素：`animated.container`、`animated.vbox`、`animated.hbox`、`animated.rect`、`animated.sprite`、`animated.text`、`animated.clip`、`animated.filter`、`animated.backdrop`、`animated.animation`、`animated.video`。
 
 弹簧值来自 valtio 快照或组件状态时，把值直接写进 `useSpring({...})`，由 react-spring 在渲染时应用；由交互或时序触发的动画（按钮点击、跳过动画等）改用 `useSpringRef()`，在回调里调用 `ref.start(...)` / `ref.set(...)`。同一处动画混用两种方式时容易与高频重渲染产生时序问题，选一种即可。

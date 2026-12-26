@@ -141,6 +141,86 @@ onTouchCancel={(e: TouchEvent) => { ... }}
 
 ---
 
+## `<rect>` — 矢量矩形
+
+GPU 直接渲染的矢量矩形，支持纯色填充、线性/径向渐变、四角独立圆角、四边独立描边以及内外盒阴影。适合制作卡片、面板、胶囊徽章、按钮、分割线与弹窗，无需维护九宫格占位贴图。
+
+```tsx
+// Styled card with gradient, 4-corner radius, border, and shadow
+<rect
+  x={100}
+  y={100}
+  width={320}
+  height={180}
+  borderRadius={[16, 16, 8, 8]}
+  borderWidth={1}
+  borderColor="rgba(255, 255, 255, 0.16)"
+  gradient={{
+    type: 'linear',
+    angle: 135,
+    stops: [{ color: '#27344D' }, { color: '#1A2233' }],
+  }}
+  shadows={[
+    {
+      offsetX: 0,
+      offsetY: 8,
+      blur: 24,
+      spread: 0,
+      color: 'rgba(0, 0, 0, 0.35)',
+      inset: false,
+      cutout: false,
+    },
+  ]}
+>
+  <text x={20} y={20} text="矢量卡片" fontSize={20} fillColor="#FFFFFF" />
+</rect>
+
+// Omit width/height to auto-wrap children (e.g. a pill badge)
+<rect backgroundColor="#3B82F6" borderRadius={999}>
+  <hbox paddingX={16} paddingY={6}>
+    <text text="NEW" fontSize={14} fillColor="#FFFFFF" />
+  </hbox>
+</rect>
+```
+
+### 专有属性
+
+| 属性 | 类型 | 默认值 | 说明 |
+|------|------|--------|------|
+| `width` | `number` | 自动 | 显式宽度；省略时自动按子元素布局宽度包裹 |
+| `height` | `number` | 自动 | 显式高度；省略时自动按子元素布局高度包裹 |
+| `backgroundColor` | `string` | — | 背景纯色（CSS 颜色值）；未设置且无 `gradient` 时透明 |
+| `gradient` | `RectGradient` | — | 渐变填充，优先级高于 `backgroundColor` |
+| `borderRadius` | `number \| [number, number, number, number]` | `0` | 统一圆角或 `[左上, 右上, 右下, 左下]` 四角独立半径（逻辑像素）；半径大于等于短边一半时自动呈胶囊或正圆 |
+| `borderWidth` | `number \| [number, number, number, number]` | `0` | 统一描边宽度或 `[上, 右, 下, 左]` 四边独立宽度，采用 `border-box` 语义（向内绘制，不撑大盒体尺寸） |
+| `borderColor` | `string` | — | 描边颜色（CSS 颜色值） |
+| `shadows` | `RectShadow[]` | — | 阴影列表；阴影不扩大布局尺寸和命中边界 |
+
+### 渐变（`RectGradient`）
+
+- `{ type: 'linear', angle?: number, stops: GradientStop[] }` — 线性渐变，`angle` 与 CSS `linear-gradient` 一致（`0` = 向上，`90` = 向右，`180` = 向下，默认 `180`）。
+- `{ type: 'radial', center?: [number, number], radius?: number, stops: GradientStop[] }` — 径向渐变，`center` 为归一化中心坐标（默认 `[0.5, 0.5]`），`radius` 为相对 `min(width, height) / 2` 的比例（默认 `1.0`）。
+- `GradientStop` 为 `{ color: string; position?: number }`，`position` 取值范围 `0~1`（省略时均匀分布），最多支持 4 个停靠点。
+
+### 阴影（`RectShadow`）
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `offsetX` / `offsetY` | `number` | 阴影偏移（逻辑像素） |
+| `blur` | `number` | 模糊半径 |
+| `spread` | `number` | 扩展/收缩距离 |
+| `color` | `string` | 阴影颜色（CSS 颜色值） |
+| `inset` | `boolean` | 为 `true` 时启用内阴影，裁剪在 `borderWidth` 以内的内边距盒内 |
+| `cutout` | `boolean` | 为 `true` 时丢弃矩形内部像素，避免半透明面板下方被阴影压暗 |
+
+:::tip
+`@momoyu-ink/kit` 提供了 [`resolveBoxShadowPreset`](/customize/kit-ui/#配合-rect-单节点绘制resolveboxshadowpreset)，可直接生成贴合操作系统风格的 `RectShadow[]` 预设传给 `<rect shadows={...} />`。
+:::
+
+`<rect>` 按圆角 SDF 判定交互命中（点击圆角外的透明角落不会误触发），且同层多个 `<rect>` 背景与阴影会自动进行 GPU 实例化合批。
+
+---
+
 ## `<sprite>` — 图片精灵
 
 用于显示图片。这是最常用的元素之一。
@@ -157,6 +237,9 @@ onTouchCancel={(e: TouchEvent) => { ... }}
 | `src` | `string` | — | 图片路径（相对于 `assets/`） |
 | `mode` | `"normal" \| "nineslice"` | `"normal"` | 渲染模式 |
 | `area` | `[number, number, number, number]` | — | 裁剪区域（归一化坐标 0~1：`[x0, y0, x1, y1]`） |
+| `targetWidth` / `targetHeight` | `number` | — | 目标显示宽高（普通模式下可配合 `fit` 缩放/裁剪；九宫格模式下作为拉伸目标尺寸） |
+| `fit` | `"fill" \| "cover" \| "contain"` | `"fill"` | 普通模式下指定 `targetWidth`/`targetHeight` 时的填充适配方式 |
+| `borderRadius` | `number \| [number, number, number, number]` | `0` | 统一圆角或 `[左上, 右上, 右下, 左下]` 四角独立半径（如卡片顶部圆角封面 `[16, 16, 0, 0]`）；直接在片元阶段按圆角裁剪，无离屏开销 |
 | `alphaHitTest` | `boolean` | `false` | 按纹素透明度判定命中，透明像素不参与命中（仅 `mode="normal"`） |
 
 ### 九宫格模式
@@ -345,12 +428,25 @@ onTouchCancel={(e: TouchEvent) => { ... }}
 <clip x={100} y={100} width={400} height={300}>
   <sprite src="large_image.png" />
 </clip>
+
+// Rounded clip region (enables offscreen anti-aliased SDF masking)
+<clip x={100} y={100} width={400} height={300} borderRadius={16}>
+  <sprite src="large_image.png" />
+</clip>
 ```
 
-| 属性 | 类型 | 说明 |
-|------|------|------|
-| `width` | `number` | 裁剪区域宽度 |
-| `height` | `number` | 裁剪区域高度 |
+| 属性 | 类型 | 默认值 | 说明 |
+|------|------|--------|------|
+| `width` | `number` | — | 裁剪区域宽度 |
+| `height` | `number` | — | 裁剪区域高度 |
+| `borderRadius` | `number \| [number, number, number, number]` | `0` | 统一圆角或 `[左上, 右上, 右下, 左下]` 四角独立半径 |
+
+- `borderRadius` 省略或全为 `0` 时使用零开销硬件裁剪（scissor）。
+- 任一角大于 `0` 时自动启用离屏抗锯齿圆角裁剪，支持嵌套；交互命中检测同样按圆角区域裁剪，圆角外区域不会命中子节点。
+
+:::tip
+如果只需要对单张图片做圆角，优先使用 `<sprite borderRadius={...} />`，可以避免额外的离屏渲染通道。
+:::
 
 ---
 

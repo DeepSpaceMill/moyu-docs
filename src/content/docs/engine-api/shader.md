@@ -136,7 +136,7 @@ file 模式从 `assets/` 下异步加载 UTF-8 WGSL 文件，路径相对于资�
 
 ### Pipeline 缓存
 
-`ShaderPass` 会在引擎内按 `(shader source, MSAA sample_count)` 全局缓存编译后的 `RenderPipeline`。多个 `<shader>` 节点使用完全相同的 WGSL 源码（例如多个 [`<BoxShadow>`](/customize/kit-ui/#boxshadow) 实例）时会自动复用管线，不会重复编译着色器。
+`ShaderPass` 会在引擎内按 `(shader source, MSAA sample_count)` 全局缓存编译后的 `RenderPipeline`。多个 `<shader>` 节点使用完全相同的 WGSL 源码（例如多个复用同一特效脚本的节点）时会自动复用管线，不会重复编译着色器。
 
 ## 自定义 WGSL 约定
 
