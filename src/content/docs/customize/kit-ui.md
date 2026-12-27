@@ -459,6 +459,7 @@ import { WindowDragRegion } from '@momoyu-ink/kit';
 | `readClipboardText()` | `Promise<string \| null>` | 读取系统剪贴板纯文本 |
 | `writeClipboardText(text)` | `Promise<void>` | 写入系统剪贴板纯文本 |
 | `getWindowState()` | `Promise<WindowState>` | 获取当前窗口状态（`'idle' \| 'maximized' \| 'minimized' \| 'fullscreen'`） |
+| `getSystemAppearance()` | `Promise<SystemAppearance>` | 获取操作系统当前的明暗主题与强调色 |
 | `setWindowState(state)` | `Promise<void>` | 设置窗口状态 |
 | `setWindowTitle(title)` | `Promise<void>` | 设置窗口标题 |
 | `quit()` | `Promise<void>` | 立即退出应用 |
@@ -499,6 +500,31 @@ const playConfirm = useSoundEffect('audio/confirm.opus');
 const touchInput = useTouchInput();
 const buttonsVisible = touchInput || hovered;
 ```
+
+## useSystemAppearance
+
+读取操作系统当前的明暗主题与强调色，并在系统外观变化时自动更新。
+
+```tsx
+import { useSystemAppearance } from '@momoyu-ink/kit';
+
+function ThemeBadge() {
+  const { theme, accentColor } = useSystemAppearance();
+  const activeTheme = theme ?? 'dark';
+  const activeAccent = accentColor ?? '#3b82f6';
+
+  return (
+    <rect backgroundColor={activeAccent} borderRadius={8}>
+      <text text={activeTheme} fontSize={14} fillColor="#ffffff" />
+    </rect>
+  );
+}
+```
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `theme` | `'light' \| 'dark' \| null` | 操作系统当前的明暗主题；平台无法提供或初始查询尚未完成时为 `null` |
+| `accentColor` | `string \| null` | 系统强调色（`#rrggbb` 十六进制格式）；平台不支持或初始查询尚未完成时为 `null` |
 
 ## react-spring 动画
 

@@ -142,6 +142,10 @@ file 模式从 `assets/` 下异步加载 UTF-8 WGSL 文件，路径相对于资�
 
 引擎会提供顶点着色器，因此你只需要编写片元模块，并导出 `fs_main`。raw 和 file shader 使用相同的运行时符号。
 
+:::tip
+`raw` 和 `file` 着色器也可以直接用在 [`<backdrop>`](/customize/elements/#backdrop--背景滤镜) 上。此时 `sampleChannel0(uv)` 采样经过滤镜处理后的背景，`sampleChannel1(uv)` 采样未处理过的原始背景，`input.uv` 仍表示 `<backdrop>` 节点内的 `0..1` 归一化坐标。
+:::
+
 ### 引擎自动注入的内容
 
 以下类型、全局变量和 helper 会在运行时自动注入到你的 WGSL 模块前面：

@@ -123,6 +123,30 @@ await executePluginCommand('system', {
 
 配置说明、热点含义与注意事项见[自定义鼠标指针](/customize/custom-cursor/)。
 
+## 系统外观
+
+### getSystemAppearance — 获取系统外观
+
+查询操作系统当前的明暗主题与强调色。
+
+```typescript
+const appearance = await executePluginCommand('system', {
+  subCommand: 'getSystemAppearance',
+});
+// 返回 { theme: 'light' | 'dark' | null, accentColor: string | null }
+```
+
+也可以直接调用 `@momoyu-ink/kit` 导出的 `getSystemAppearance()`。
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `theme` | `'light' \| 'dark' \| null` | 操作系统当前的明暗主题；平台无法提供时为 `null` |
+| `accentColor` | `string \| null` | 系统强调色（`#rrggbb` 十六进制格式）；平台不支持或无法读取时为 `null` |
+
+:::tip
+在 React 组件中响应系统主题或强调色变化，推荐直接使用 [`useSystemAppearance`](/customize/kit-ui/#usesystemappearance)；需要手动订阅时，可监听 [`systemAppearanceChanged`](/engine-api/events/#systemappearancechanged--系统外观变化) 事件。
+:::
+
 ## 舞台
 
 ### getStageSize — 获取舞台尺寸
@@ -292,5 +316,6 @@ executePluginCommand('system', {
 - `startDragWindow()`
 - `readClipboardText()` / `writeClipboardText(text)`
 - `getWindowState()` / `setWindowState(state)`
+- `getSystemAppearance()`
 - `setWindowTitle(title)`
 - `quit()`

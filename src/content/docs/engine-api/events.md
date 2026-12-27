@@ -237,6 +237,23 @@ addEventListener('focus', (e) => {
 });
 ```
 
+### systemAppearanceChanged — 系统外观变化
+
+当操作系统明暗主题变化，或在窗口重新获得焦点时检测到系统强调色更新时触发。
+
+```typescript
+addEventListener('systemAppearanceChanged', (e) => {
+  console.log(e.theme, e.accentColor);
+});
+```
+
+| 属性 | 类型 | 说明 |
+|------|------|------|
+| `theme` | `'light' \| 'dark' \| null` | 操作系统当前的明暗主题；平台无法提供时为 `null` |
+| `accentColor` | `string \| null` | 系统强调色（`#rrggbb` 十六进制格式）；平台不支持或无法读取时为 `null` |
+
+在 React 组件中，推荐直接使用 [`useSystemAppearance`](/customize/kit-ui/#usesystemappearance) 自动获取初始值并订阅后续变化。
+
 ### wheel — 滚轮事件
 
 ```typescript

@@ -486,17 +486,28 @@ GPU 直接渲染的矢量矩形，支持纯色填充、线性/径向渐变、四
 
 ```tsx
 <backdrop
-  filters={[{ type: 'blur', radius: 8 }]}
-  width={1920}
-  height={1080}
+  filters={[{ type: 'blur', radius: 12 }]}
+  width={360}
+  height={200}
+  borderRadius={16}
+  capturePadding={24}
 />
 ```
 
-| 属性 | 类型 | 说明 |
-|------|------|------|
-| `filters` | `FilterKind[]` | 滤镜列表，结构同 `<filter>` |
-| `width` | `number` | 区域宽度 |
-| `height` | `number` | 区域高度 |
+| 属性 | 类型 | 默认值 | 说明 |
+|------|------|--------|------|
+| `filters` | `FilterKind[]` | `[]` | 滤镜列表，结构同 `<filter>` |
+| `width` | `number` | `—` | 区域宽度 |
+| `height` | `number` | `—` | 区域高度 |
+| `borderRadius` | `number \| [number, number, number, number]` | `0` | 统一圆角或 `[左上, 右上, 右下, 左下]` 四角独立半径（逻辑像素）；圆角外不绘制也不参与交互命中，无需额外套一层 `<clip>` |
+| `capturePadding` | `number` | `0` | 向四周额外扩展背景采集范围（逻辑像素）；使用较大模糊半径或自定义折射着色器时，设置适当外扩可避免边缘出现拉伸或采样伪影 |
+| `shader` | `ShaderSource` | `—` | 可选自定义片元着色器，在 `filters` 之后对背景做进一步处理（如玻璃折射、边缘高光等） |
+
+使用 `shader` 时，支持 `raw` 和 `file` 两种来源。若配置无效或着色器编译失败，将回退到默认的背景渲染。在 WGSL 中，`sampleChannel0(uv)` 读取经过 `filters` 处理后的背景画面，`sampleChannel1(uv)` 读取未处理过的原始背景画面。WGSL 编写约定与 `params` 用法见[着色器 API](/engine-api/shader/)。
+
+:::note
+`<backdrop>` 采集的是主舞台上已经绘制在它后方的内容。请将 `<backdrop>` 放在背景节点之后，而不要放进包裹该背景的 `<clip>` 内部。
+:::
 
 ---
 
