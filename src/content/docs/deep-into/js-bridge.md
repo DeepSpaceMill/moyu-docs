@@ -36,6 +36,8 @@ Kit SDK 将这些底层函数封装为用户友好的 API（`createRoot`、`exec
 | `remove_child` | 移除子节点 |
 | `remove_child_at` | 按索引移除子节点 |
 | `update_props` | 更新节点属性 |
+| `update_props_batch` | 批量更新多个节点的任意属性（扁平 `[id0, props0, ...]` 数组） |
+| `update_transforms_batch` | 基于 `Uint32Array` + `Float32Array` + 12 位 `TransformMask` 的高频数值变换/透明度批量更新（跳过 `serde::from_js`） |
 | `get_node_bounds` | 同步查询节点在舞台逻辑坐标系中的边界（`{ x, y, width, height }`） |
 | `focus_editable` | 聚焦可编辑文本节点 |
 | `blur_editable` | 取消聚焦可编辑文本节点 |
@@ -69,17 +71,24 @@ pub fn create_instance(
 
 ## 属性更新流程
 
-当 React 组件属性变化时：
+React Reconciler（`prepareForCommit` → `commitUpdate` → `resetAfterCommit`）与 `react-spring` 帧回调均已内置透明批处理。同一提交或同一动画帧内，针对同一个 `nodeId` 的多次属性变更会先在 JS 侧合并，并在 `useLayoutEffect` / 动画帧回调返回前同步 flush；若中途发生同步读取或命令操作（`getNodeBounds`、`executeNodeCommand`、`focusEditable`、`blurEditable`、`removeChild`），也会先触发屏障 flush，保持与逐条调用完全一致的时序。
+
+flush 时按更新内容自动分流：
 
 ```
-React Reconciler (commitUpdate)
-  → Kit SDK: moyu.pushCommand('update_props', [nodeId, changedProps])
-    → Rust ops: update_props(node_id, props)
-      → node.base_mut().update_properties(&mut props)  // 通用属性（x, y, scale...）
-      → node.update_properties(&mut props)              // 节点专有属性
+React Reconciler / react-spring（按 nodeId 合并）
+  ├── 纯有限数值变换与透明度（NodeBase 全部 12 个连续 f32 标量，按 mask 分桶）
+  │     → moyu.pushCommand('update_transforms_batch', [ids, values, mask])
+  │       → Native 通过 JS_GetTypedArrayBuffer 零拷贝读取 / Web 直接传递 &[u32]、&[f32]
+  │         → 直接调用 NodeBase 对应 setter（跳过 serde::from_js）
+  │
+  └── 通用属性或含 null 复位（Patch::Reset）
+        → 单条直调 update_props；多条合并为扁平 [id0, props0, ...] 调 update_props_batch
+          → node.base_mut().update_properties(&mut props)
+          → node.update_properties(&mut props)
 ```
 
-`NodeBase` 处理通用属性（位置、缩放、旋转、可见性等），各节点类型只需处理自己的专有属性。
+12 位 `TransformMask` 按位序对应 `x`、`y`、`scaleX`、`scaleY`、`rotation`、`skewX`、`skewY`、`anchorX`、`anchorY`、`pivotX`、`pivotY`、`opacity`（JS 侧 `scale` / `skew` / `anchor` / `pivot` 简写会自动展开，并遵循显式单轴覆盖简写的顺序语义）。`NodeBase` 处理通用属性，各节点类型只需处理自己的专有属性。
 
 ## 事件传递流程
 

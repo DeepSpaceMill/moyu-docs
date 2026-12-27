@@ -168,3 +168,26 @@ const bounds = getNodeBounds(nodeId);
 ```
 
 大多数情况下，使用 ref 方式更方便，也更符合 React 的编程模式。
+
+### 批量属性更新
+
+React 组件更新与 `react-spring` 动画回调已经内置自动合批，日常开发无需手动调用。
+
+对于绕过 React 的命令式高频更新场景（例如粒子系统或基准测试），`@momoyu-ink/kit` 在 `moyu` 命名空间下暴露了底层批量接口：
+
+```typescript
+import { moyu } from '@momoyu-ink/kit';
+
+// Batch-update arbitrary props using a flat [id0, props0, id1, props1, ...] array
+moyu.updatePropsBatch([
+  idA, { src: 'ui/a.png' },
+  idB, { src: 'ui/b.png' },
+]);
+
+// Fast-path numeric transform/opacity batch packed in TypedArrays
+const ids = new Uint32Array([idA, idB]);
+const values = new Float32Array([100, 200, 300, 400]); // packed in TransformMask bit order
+moyu.updateTransformsBatch(ids, values, moyu.TransformMask.X | moyu.TransformMask.Y);
+```
+
+`moyu.TransformMask` 严格遵循 **1 bit = 1 个 `f32`**，按位序依次为：`X`、`Y`、`ScaleX`、`ScaleY`、`Rotation`、`SkewX`、`SkewY`、`AnchorX`、`AnchorY`、`PivotX`、`PivotY`、`Opacity`。`values` 中的浮点数须按启用位的升序紧密排列。
