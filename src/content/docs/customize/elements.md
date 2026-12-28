@@ -298,8 +298,8 @@ GPU 直接渲染的矢量矩形，支持纯色填充、线性/径向渐变、四
 | `parseMarkup` | `boolean` | `true` | 是否解析 `<...>` 富文本标签；设为 `false` 时原样显示文本 |
 | `printMode` | `"instant" \| "typewriter" \| "printer"` | `"instant"` | 打印模式 |
 | `printSpeed` | `number` | — | 打印速度（typewriter: 字/秒，printer: 行/秒） |
-| `boxWidth` | `number` | — | 文本框宽度 |
-| `boxHeight` | `number` | — | 文本框高度 |
+| `boxWidth` | `number` | — | 文本框宽度，单位为像素。默认按此宽度自动换行 |
+| `boxHeight` | `number` | — | 文本框的高度，单位为像素。 |
 | `lineHeight` | `number` | `1.5` | 行高倍数 |
 | `align` | `'start' \| 'center' \| 'end'` | `'start'` | 段落末行对齐；需要设置 `boxWidth` 才生效 |
 | `blockIndent` | `number` | `0` | 所有行的起始缩进，以字宽为单位 |
@@ -410,7 +410,9 @@ GPU 直接渲染的矢量矩形，支持纯色填充、线性/径向渐变、四
 
 所有标签、属性、转义规则、可用状态和开发中能力见[富文本](/start/rich-text/)。需要把 `<`、`>` 当作普通字符显示时，写成 `<<`、`>>`，或设置 `parseMarkup={false}`。
 
-上面这些排版参数也可以用富文本的 `<br />` 属性逐段覆盖，见[分段文字](/start/rich-text/#分段文字)。
+缩进、对齐、行高和换行方式可以用 `<br />` 逐段设置，见[分段文字](/start/rich-text/#分段文字)。`boxWidth` 和 `boxHeight` 作用于整个 `<text>`。
+
+如果只想显示三行等高的文字，字号为 24、行高为 1.5 倍时，可设 `boxHeight={108}`（24 × 1.5 × 3）。大号文字或注音可能使某一行变高。当前 `<text>` 暂不支持直接设置 `maxLines`。标题超宽、摘要超高时添加省略号的写法见[行尾省略（语法预览）](/start/rich-text/#行尾省略)。
 
 `fontFamilies` 只从当前已配置的字体中选择，不会加载新的字体文件，配置方式见[舞台与全局设置](/customize/settings/#可变字体)。
 

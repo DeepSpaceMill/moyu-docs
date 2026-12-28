@@ -223,7 +223,7 @@ E = mc<baseline=-8 size=18>2</baseline>
 | `inlineObjectMinimumClearance` | 数值 | `0.1` | 行内对象与相邻行内容之间的最小净空，单位为 em。 |
 | `emphasisDotGap` | 数值 | `0.1` | 着重号与文字之间的净空，单位为 em。 |
 
-表中的默认值是 `LayoutStyle` 的初始值；`<br />` 未写某项时继承上一段，上一段也未设置时使用该值。
+`<br />` 未写的属性沿用上一段的设置。第一段使用 `<text>` 上的设置，未指定时使用表中的默认值。
 
 需要按行长自动决定首行缩进，或在分段时保留空白时：
 
@@ -231,7 +231,48 @@ E = mc<baseline=-8 size=18>2</baseline>
 第一段<br indent=auto firstLineIndentPolicy=10,1,2 />第二段<br whiteSpace=preserve-breaks textWrap=no-wrap />第三段
 ```
 
-连写多个 `<br />` 会产生空段落，空段落占一行高度但不显示内容。属性值无效时只忽略该属性，保留上一段的设置。
+连写多个 `<br />` 会产生空段落，每个空段落占一行。属性值无效时只忽略该属性，保留上一段的设置。
+
+### 行尾省略
+
+:::note[语法预览]
+当前版本的末语引擎还不支持以下省略属性。
+:::
+
+**标题只占一行**：第一行显示「章节名」，第二行显示章节标题。`textWrap=no-wrap` 让标题保持在同一行，只有宽度不够时才用 `inlineEllipsis` 指定的文字收尾。
+
+```tsx
+<text
+  boxWidth={240}
+  fontSize={24}
+  text={'章节名<br textWrap=no-wrap inlineEllipsis="…" />穿过雾中的车站，去看海边的日出'}
+/>
+```
+
+**摘要只显示前几行**：保留自动换行，用 `boxHeight` 限制整个文本框的高度。放不下后文时，`blockEllipsis` 会出现在最后一个完整行的末尾。
+
+```tsx
+<text
+  boxWidth={240}
+  boxHeight={108}
+  fontSize={24}
+  lineHeight={1.5}
+  text={'任务简报<br blockEllipsis="……" blockEllipsisOffset=48 />在日落之前穿过森林，找到守桥人，向他打听旧港口的下落。'}
+/>
+```
+
+例中每行高 36 像素，标题占一行，摘要还可以显示两行。发生省略时，行尾会留出 48 像素，方便另放一个「展开」按钮。省略号本身不能点击，按钮需要单独添加。
+
+| `<br />` 属性 | 用法 |
+| --- | --- |
+| `inlineEllipsis` | 一行太宽时显示的文字，如 `inlineEllipsis="…"`。只截短这一行。 |
+| `blockEllipsis` | 文本框放不下后文时显示的文字，如 `blockEllipsis="……"`。同一行也超宽时，优先用这一项。 |
+| `inlineEllipsisOffset`、`blockEllipsisOffset` | 与对应的省略文字写在同一个标签里。默认 `0`，正数在行尾留出指定像素，负数允许超出右边界。 |
+| `clearInlineEllipsis=true`、`clearBlockEllipsis=true` | 从下一段起关闭对应的省略设置，另一项不变。 |
+
+两种省略默认都关闭。写 `inlineEllipsis=""` 或 `blockEllipsis=""` 会截短文字，但不显示省略号。要让标题后面的正文恢复自动换行并关闭行内省略，可写 `<br textWrap=wrap clearInlineEllipsis=true />`。
+
+`<br />` 的设置从下一段开始生效，后续段落会继承。分段不会重置可用高度。如果下一段一行也放不下，使用上一段的省略设置。若连第一行或省略文字本身都放不下，就不会显示省略号。
 
 ## 可点击文字
 
