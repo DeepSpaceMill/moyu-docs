@@ -144,15 +144,25 @@ graphics.register_renderer("my_sprite", Box::new(MySpriteRenderer::new(&device))
 每个节点类型通常搭配一个 Renderer：
 
 ```rust
+pub enum RedrawStatus {
+    Unsupported,
+    Clean,
+    Dirty,
+}
+
 pub trait Renderer {
     fn name(&self) -> &'static str;
     fn render_pipeline(&self) -> &RenderPipeline;
     fn bind_group_layout(&self) -> &BindGroupLayout;
+    fn needs_redraw(&self, _node: &dyn Node, _now: f64) -> RedrawStatus {
+        RedrawStatus::Unsupported
+    }
     fn update(&mut self, node: &mut dyn Node, device: &Device, queue: &Queue,
               render_queue: &RenderCommandSender, payload: &RendererUpdatePayload);
     fn collect_commands(&self, node: &dyn Node, render_queue: &RenderCommandSender);
 }
 ```
 
+- `needs_redraw` — 在 Pass A 的 `prepare` 之后执行只读检查，用于按需脏绘判定。默认返回 `RedrawStatus::Unsupported`：存在活跃可见的未适配节点时引擎会输出一次性警告并保持持续绘制，节点移除或隐藏后自动恢复跳过绘制；已适配的自定义渲染器在画面无变化时返回 `Clean`，有动画或异步资源待上传时返回 `Dirty`
 - `update` — 在节点树遍历时调用，用于更新 GPU 资源（纹理、顶点缓冲等）
 - `collect_commands` — 收集渲染命令到渲染队列

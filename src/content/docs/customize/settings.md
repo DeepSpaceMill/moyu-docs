@@ -89,6 +89,7 @@ sidebar:
 | stageSize                  | string  | `1280x720`          | 舞台的逻辑尺寸；设为 `"auto"` 时自动跟随窗口逻辑尺寸（适合响应式 GUI 应用）。                                                 |
 | presentMode                | string  | `recommended`       | 表面的呈现模式。可能的值：`recommended`, `autovsync`, `autonovsync`。除非你知道自己在做什么，否则不要更改此项。           |
 | limitFPS                   | boolean | `true`              | 是否将原生端渲染帧率限制为显示器刷新率（无窗口模式下为固定 16 ms）。设为 `false` 时关闭主循环限帧，适合搭配 `presentMode: "autonovsync"` 进行性能压测。 |
+| onDemandRedraw             | boolean | `true`              | 是否启用按需脏绘。开启后，当场景在 `update()` 后没有发生视觉变化时跳过 GPU 渲染与合成提交以降低显卡占用；当 `limitFPS` 为 `false` 时不启用跳过逻辑。 |
 | backend                    | string  | `auto`              | 用于渲染的后端。可能的值：`auto`, `dx12`, `vulkan`, `gles`, `metal`, `webgpu`。除非你知道自己在做什么，否则不要更改此项。 |
 | <small>desiredMaximumFrameLatency</small> | number  | 2                   | 期望的最大帧延迟。除非你知道自己在做什么，否则不要更改此项。                                                              |
 | backgroundColor            | string  | `transparent`       | 表面初始化时使用的背景颜色。                                                                                                |

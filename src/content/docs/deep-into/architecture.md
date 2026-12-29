@@ -64,11 +64,10 @@ pub struct Core {
 每帧执行的核心流程：
 
 1. **插件更新** — 遍历所有插件调用 `plugin.update(vsync)`
-2. **节点树遍历** — 以深度优先遍历节点树
-   - **进入回调**：更新变换矩阵、判断可见性、调用 `renderer.update()`
-   - **退出回调**：计算内容边界、调用 `renderer.collect_commands()`
-3. **渲染命令提交** — 渲染器通过 `RenderCommandSender` 发送渲染命令到 GPU 线程
-4. **GPU 绘制** — 渲染线程消费命令队列，执行 wgpu 绘制
+2. **Pass A（准备与测量）** — 深度优先遍历逻辑树：进入时调用 `renderer.prepare()`，在开启按需脏绘且节点处于可见未遮蔽子树时紧接着调用只读 `renderer.needs_redraw()`；退出时调用 `measure()`
+3. **Pass B（布局与变换）** — 执行 `pre_update()`、`NodeBase::update()`（返回本帧是否发生变换/透明度变更）、`arrange()` 与内容边界计算
+4. **Pass C（命令收集与提交）** — 开启按需脏绘且本帧无任何变更时直接跳过整个 Pass C（不发送 `BeginFrame` / `EndFrame`）；否则遍历可见渲染树调用 `renderer.update()` 与 `renderer.collect_commands()`，将渲染命令发送到 GPU 线程
+5. **GPU 绘制** — 渲染线程消费命令队列，执行 wgpu 绘制
 
 ## 事件系统
 
