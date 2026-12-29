@@ -202,22 +202,29 @@ const platform = executePluginCommand('system', {
 
 ### takeSnapshot — 截取当前画面
 
-截取当前渲染帧的画面。截图会存储在引擎内部，可用于存档等用途。
+截取当前画面并保存在引擎内部。用 `await` 等待截图完成后再存档。不传宽高时，截图保留原始像素尺寸。
 
 ```typescript
-executePluginCommand('system', {
-  subCommand: 'takeSnapshot',
-  width: 640,             // 可选：缩放宽度
-  height: 360,            // 可选：缩放高度
-  keepAspectRatio: true,  // 可选：保持宽高比
-});
+await executePluginCommand('system', { subCommand: 'takeSnapshot' });
 ```
 
 | 参数 | 类型 | 说明 |
 |------|------|------|
-| `width` | `number` | 可选，截图宽度 |
-| `height` | `number` | 可选，截图高度 |
-| `keepAspectRatio` | `boolean` | 可选，是否保持宽高比 |
+| `width` | `number` | 可选，目标宽度（像素），默认使用原图宽度 |
+| `height` | `number` | 可选，目标高度（像素），默认使用原图高度 |
+| `keepAspectRatio` | `boolean` | 可选，默认为 `true`，等比缩放至目标宽高内能容纳的最大尺寸。设为 `false` 时，按目标宽高分别缩放 |
+
+例如，原图为 1280 × 720 像素时，只传 `width: 640` 会得到 640 × 360 的截图。如果同时设置 `keepAspectRatio: false`，截图尺寸为 640 × 720。
+
+要等比放大截图，请同时指定宽高。只传 `width: 1920` 时，目标高度仍为 720，截图会保持 1280 × 720。
+
+```typescript
+await executePluginCommand('system', {
+  subCommand: 'takeSnapshot',
+  width: 1920,
+  height: 1080,
+});
+```
 
 ## 文件读取
 
