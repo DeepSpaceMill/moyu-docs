@@ -93,7 +93,7 @@ sidebar:
 | backend                    | string  | `auto`              | 用于渲染的后端。可能的值：`auto`, `dx12`, `vulkan`, `gles`, `metal`, `webgpu`。除非你知道自己在做什么，否则不要更改此项。 |
 | <small>desiredMaximumFrameLatency</small> | number  | 2                   | 期望的最大帧延迟。除非你知道自己在做什么，否则不要更改此项。                                                              |
 | backgroundColor            | string  | `transparent`       | 表面初始化时使用的背景颜色。                                                                                                |
-| showFPS                    | boolean | false               | 是否显示 FPS。通常用于调试，请勿在发布版中设置。                                                                          |
+| showPerf                   | boolean | false               | 启动时是否默认开启左上角的内置性能浮层（`Shift+F12` 动态开关）。通常用于调试，请勿在发布版中设置。 |
 | enableGamepads               | boolean | false               | 是否启用游戏手柄支持。详见[手柄与其他 API](../engine-api/misc.md)                                                                  |
 | enableMSAA                 | boolean | false               | 是否启用 4 倍多重采样抗锯齿（4× MSAA），用于改善图形边缘的锯齿。                                                          |
 | enableMipmaps              | boolean | false               | 是否为静态图片生成 mipmap，用于改善图片缩小时的清晰度和稳定性。                                                           |
