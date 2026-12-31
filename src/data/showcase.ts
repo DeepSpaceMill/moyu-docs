@@ -5,6 +5,7 @@ import zlzyCover from '../assets/showcase/智利之夜.png';
 import xzysCover from '../assets/showcase/箱中轶事.png';
 import witchCover from '../assets/showcase/往逝魔女之匣.png';
 import fishberryCover from '../assets/showcase/FISHBERRY.png';
+import sdyCover from '../assets/showcase/圣诞夜.png';
 
 export const showcaseCopy = {
   viewMore: { zh: '查看更多', en: 'View more', ja: 'もっと見る' },
@@ -67,6 +68,14 @@ export const showcaseWorks: ShowcaseWork[] = [
     coverColor: '#9A7C70',
     cover: xzysCover,
     translations: { en: { tags: ['Doujin'] }, ja: { tags: ['同人'] } },
+  },
+  {
+    title: '圣诞夜',
+    author: 'L.KN',
+    tags: ['OC', '原创'],
+    coverColor: '#5D6683',
+    cover: sdyCover,
+    translations: { en: { tags: ['OC', 'Original'] }, ja: { tags: ['OC', 'オリジナル'] } },
   },
   // {
   //   title: '日落前的最后一班车',
